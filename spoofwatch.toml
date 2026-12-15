@@ -1,0 +1,84 @@
+# SpoofWatch rule thresholds.
+# Every detection rule has its threshold here; `spoofwatch analyze` validates this
+# file against a typed schema and reports config_sha256 in every alert.
+
+[receiver]
+# Default receiver position: Yaoundé-Nsimalen (FKYS), Cameroon.
+# Overridden by --receiver or SPOOFWATCH_RECEIVER.
+lat = 3.7226
+lon = 11.5533
+
+[limits]
+# Input hardening (docs/security.md).
+max_file_mb = 512          # SPOOFWATCH_MAX_FILE_MB overrides
+max_line_chars = 128
+max_aircraft = 20000       # LRU cap on tracked ICAO addresses
+max_positions_per_track = 120
+max_velocities_per_track = 60
+max_msg_times_per_track = 64
+reorder_buffer_s = 2.0     # out-of-order frames re-sorted within this window
+timestamp_tolerance_s = 5.0
+
+[tracker]
+cpr_pair_max_s = 10.0      # even/odd pairing window
+local_ref_max_age_s = 30.0 # local decode reference must be younger than this
+local_ref_max_dist_nm = 180.0  # or receiver within 180 NM
+ambiguity_guard_nm = 1500.0    # reject fixes that teleport further than this
+stale_timeout_s = 60.0
+
+[rules.TELEPORT]
+enabled = true
+version = "1.0"
+implied_speed_kt = 1000.0
+min_consecutive = 2        # two consecutive violations before alerting
+
+[rules.VELOCITY_MISMATCH]
+enabled = true
+version = "1.0"
+speed_delta_kt = 150.0
+track_delta_deg = 45.0
+min_duration_s = 10.0
+min_consecutive = 2
+
+[rules.ALTITUDE_JUMP]
+enabled = true
+version = "1.0"
+climb_rate_fpm = 10000.0
+vr_disagreement_fpm = 4000.0
+
+[rules.ICAO_DUPLICATE]
+enabled = true
+version = "1.0"
+separation_nm = 50.0
+window_s = 5.0
+suppresses = ["TELEPORT"]  # duplicate wins over teleport for same ICAO/time
+
+[rules.OUT_OF_RANGE]
+enabled = true
+version = "1.0"
+max_range_nm = 300.0
+
+[rules.GHOST_SPAWN]
+enabled = true
+version = "1.0"
+spawn_radius_nm = 20.0
+min_alt_ft = 10000.0       # FL100
+
+[rules.FLOOD]
+enabled = true
+version = "1.0"
+max_position_msgs_per_s = 10.0
+window_s = 1.0
+
+[rules.INVALID_ICAO]
+enabled = true
+version = "1.0"
+blocked = ["000000", "FFFFFF"]
+check_allocation = true    # flag ICAO 24-bit blocks not allocated to any country
+
+[rules.CRC_STORM]
+enabled = true
+version = "1.0"
+failure_ratio = 0.30
+window_s = 10.0
+min_frames = 20            # need enough frames in the window before judging
