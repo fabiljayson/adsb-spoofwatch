@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+  <title>SpoofWatch report — {{ input_name }}</title>
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-strong: #075985;
+      --primary-soft: #bae6fd;
+      --surface: #e0f2fe;
+      --surface-muted: #bae6fd;
+      --card: #f8fcff;
+      --text: #082f49;
+      --border: #075985;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+      --space-xxl: 32px;
+      --space-section: 48px;
+      --font-sans: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --motion-fast: 120ms;
+      --motion-normal: 180ms;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #082f49;
+        --surface-muted: #0b3a5a;
+        --card: #0e4468;
+        --text: #e0f2fe;
+        --primary-soft: #0b3a5a;
+        --border: #7dd3fc;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 500px at 15% -10%, rgba(14, 165, 233, 0.28), transparent 60%),
+        radial-gradient(900px 420px at 100% 0%, rgba(186, 230, 253, 0.55), transparent 55%),
+        var(--surface);
+      min-height: 100vh;
+    }
+    ::selection { background-color: var(--primary-soft); color: var(--text); text-shadow: 0 0 12px var(--primary); }
+    .skip-link {
+      position: absolute;
+      left: var(--space-lg);
+      top: -60px;
+      z-index: 10;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .skip-link:focus { top: var(--space-lg); }
+    header, main { max-width: 1100px; margin: 0 auto; padding: 0 var(--space-lg); }
+    header { padding-top: var(--space-xxl); }
+    .eyebrow {
+      margin: 0 0 var(--space-xs);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary-strong);
+    }
+    @media (prefers-color-scheme: dark) { .eyebrow { color: var(--primary-soft); } }
+    h1 { margin: 0 0 var(--space-sm); font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 700; line-height: 1.2; }
+    h2 { margin: 0 0 var(--space-md); font-size: 1.3rem; font-weight: 700; }
+    h3 { margin: var(--space-lg) 0 var(--space-sm); font-size: 1.05rem; font-weight: 700; }
+    p { margin: 0 0 var(--space-md); }
+    a { color: var(--primary-strong); }
+    @media (prefers-color-scheme: dark) { a { color: var(--primary-soft); } }
+    :focus-visible { outline: 3px solid var(--border); outline-offset: 2px; border-radius: var(--radius-sm); }
+    nav.toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 0; margin: var(--space-lg) 0 0; }
+    nav.toc a {
+      display: inline-block;
+      min-height: 24px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
+    }
+    nav.toc a:hover { background: var(--surface-muted); }
+    main { padding-bottom: var(--space-section); }
+    section {
+      margin-top: var(--space-xxl);
+      padding: var(--space-xl);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px rgba(8, 47, 73, 0.12);
+    }
+    dl.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-lg); margin: 0; }
+    dl.summary div { padding: var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+    dl.summary dt { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary-strong); }
+    @media (prefers-color-scheme: dark) { dl.summary dt { color: var(--primary-soft); } }
+    dl.summary dd { margin: var(--space-xs) 0 0; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+    .hash { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 400; }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    caption { text-align: left; padding: var(--space-md) var(--space-lg); font-weight: 700; background: var(--surface); border-bottom: 1px solid var(--border); }
+    th, td { padding: var(--space-sm) var(--space-md); text-align: left; vertical-align: top; border-bottom: 1px solid rgba(7, 85, 133, 0.35); }
+    thead th { background: var(--surface); white-space: nowrap; }
+    th button {
+      appearance: none;
+      min-width: 24px;
+      min-height: 24px;
+      padding: var(--space-xs) var(--space-sm);
+      margin: calc(-1 * var(--space-xs)) 0;
+      font: inherit;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    th button:hover { background: var(--surface-muted); border-color: var(--border); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.time, td.icao { white-space: nowrap; font-family: var(--font-mono); font-size: 0.86rem; }
+    .sev {
+      display: inline-block;
+      white-space: nowrap;
+      padding: 2px var(--space-sm);
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+    }
+    .sev-high { background: var(--danger); color: #ffffff; }
+    .sev-medium { background: var(--warning); color: #082f49; }
+    .sev-low { background: var(--primary-strong); color: #ffffff; }
+    figure { margin: 0; }
+    .map-scroll { overflow-x: auto; }
+    svg.map { display: block; width: 100%; min-width: 300px; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .track { fill: none; stroke: var(--primary-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .track.flagged { stroke: var(--danger); stroke-width: 2.5; stroke-dasharray: 8 6; animation: dash-flow 1.6s linear infinite; }
+    .track-dot { fill: var(--primary-strong); }
+    .track-dot.flagged { fill: var(--danger); }
+    .receiver-dot { fill: var(--success); stroke: var(--text); stroke-width: 1.5; }
+    .receiver-label { fill: var(--text); font-size: 12px; font-weight: 700; }
+    .track:focus-visible { outline: none; stroke-width: 4; }
+    .track:focus-visible + .track-dot, .track:focus { stroke-width: 4; }
+    .track-label { fill: var(--danger); font-size: 11px; font-weight: 700; }
+    @keyframes dash-flow { to { stroke-dashoffset: -28; } }
+    @media (prefers-reduced-motion: reduce) {
+      .track.flagged { animation: none; }
+      nav.toc a { transition: none; }
+    }
+    ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-sm); }
+    ul.plain li { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+    .empty { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--surface); border: 1px dashed var(--border); }
+    footer { max-width: 1100px; margin: 0 auto; padding: 0 var(--space-lg) var(--space-xxl); color: var(--text); font-size: 0.85rem; }
+    @media (max-width: 480px) {
+      header, main, footer { padding-left: var(--space-md); padding-right: var(--space-md); }
+      section { padding: var(--space-lg); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#findings">Skip to findings</a>
+  <header>
+    <p class="eyebrow">ADS-B SpoofWatch</p>
+    <h1>SpoofWatch report — <span class="hash">{{ input_name }}</span></h1>
+    <p>Rule-based spoofing analysis of a recorded 1090 MHz Mode S stream. Reads only; nothing is transmitted.</p>
+    <nav class="toc" aria-label="Report sections">
+      <ul>
+        <li><a href="#summary">Summary</a></li>
+        <li><a href="#findings">Findings</a></li>
+        <li><a href="#aircraft">Aircraft</a></li>
+        <li><a href="#map">Map</a></li>
+        <li><a href="#method">Method and limits</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section id="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <dl class="summary">
+        <div><dt>Findings</dt><dd>{{ summary.alerts }}</dd></div>
+        <div><dt>Aircraft tracked</dt><dd>{{ summary.aircraft }}</dd></div>
+        <div><dt>Aircraft flagged</dt><dd>{{ summary.flagged_aircraft }}</dd></div>
+        <div><dt>Frames analysed</dt><dd>{{ summary.frames }}</dd></div>
+        <div><dt>Duration</dt><dd>{{ summary.duration }}</dd></div>
+        <div><dt>CRC failures</dt><dd>{{ summary.crc_failures }}</dd></div>
+        <div><dt>Malformed lines</dt><dd>{{ summary.malformed }}</dd></div>
+        <div><dt>Out-of-order frames</dt><dd>{{ summary.out_of_order }}</dd></div>
+        <div><dt>Receiver</dt><dd>{{ summary.receiver }}</dd></div>
+        <div><dt>Rules evaluated</dt><dd>{{ summary.rules }}</dd></div>
+        <div><dt>Input SHA-256</dt><dd class="hash">{{ summary.input_sha256 }}</dd></div>
+        <div><dt>Config SHA-256</dt><dd class="hash">{{ summary.config_sha256 }}</dd></div>
+      </dl>
+      {% if summary.synthetic_time %}
+      <p class="empty">This input had no timestamps, so a synthetic 20 Hz timebase was used and time-based rules were disabled.</p>
+      {% endif %}
+    </section>
+
+    <section id="findings" aria-labelledby="findings-heading">
+      <h2 id="findings-heading">Findings</h2>
+      {% if alerts %}
+      <p>The table lists every alert in time order. Use the column buttons to re-sort; the current sort is announced to assistive technology.</p>
+      <div class="table-wrap" role="region" aria-label="Findings table, scrolls horizontally" tabindex="0">
+        <table id="findings-table">
+          <caption>{{ alerts|length }} finding{{ '' if alerts|length == 1 else 's' }}, time from start of recording</caption>
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="ascending"><button type="button" data-col="0" data-dir="ascending">Time</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="1">ICAO</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="2">Rule</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="3">Severity</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="4">Score</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="5">Evidence</button></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for alert in alerts %}
+            <tr>
+              <td class="time" data-value="{{ alert.ts }}">{{ alert.time }}</td>
+              <td class="icao">{{ alert.icao }}</td>
+              <td>{{ alert.rule }}</td>
+              <td data-value="{{ alert.severity }}"><span class="sev sev-{{ alert.severity }}">{{ alert.severity_label }}</span></td>
+              <td class="num" data-value="{{ alert.score }}">{{ alert.score }}</td>
+              <td>{{ alert.evidence }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">No findings. No rule fired for this recording.</p>
+      {% endif %}
+    </section>
+
+    <section id="aircraft" aria-labelledby="aircraft-heading">
+      <h2 id="aircraft-heading">Aircraft</h2>
+      {% if aircraft %}
+      <div class="table-wrap" role="region" aria-label="Aircraft table, scrolls horizontally" tabindex="0">
+        <table>
+          <caption>{{ aircraft|length }} aircraft, highest score first</caption>
+          <thead>
+            <tr>
+              <th scope="col">ICAO</th>
+              <th scope="col">Callsign</th>
+              <th scope="col">Fixes</th>
+              <th scope="col">Score (0–100)</th>
+              <th scope="col">Rules fired</th>
+              <th scope="col">First seen</th>
+              <th scope="col">Last seen</th>
+              <th scope="col">Max altitude (ft)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in aircraft %}
+            <tr>
+              <td class="icao">{{ item.icao }}</td>
+              <td>{{ item.callsign }}</td>
+              <td class="num">{{ item.fixes }}</td>
+              <td class="num">{{ item.score }}</td>
+              <td>{{ item.rules }}</td>
+              <td class="time">{{ item.first_seen }}</td>
+              <td class="time">{{ item.last_seen }}</td>
+              <td class="num">{{ item.max_alt_ft if item.max_alt_ft is not none else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">No aircraft tracks were built from this input.</p>
+      {% endif %}
+    </section>
+
+    <section id="map" aria-labelledby="map-heading">
+      <h2 id="map-heading">Map</h2>
+      <figure>
+        <div class="map-scroll" role="region" aria-label="Map, scrolls horizontally" tabindex="0">
+          <svg class="map" viewBox="0 0 {{ map.width }} {{ map.height }}" role="img" aria-labelledby="map-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="map-title">Track map</title>
+            <desc id="map-desc">{{ summary.aircraft }} aircraft tracked, {{ summary.flagged_aircraft }} flagged; flagged tracks are drawn dashed and are keyboard-focusable. The findings table above lists the same facts.</desc>
+            <rect x="0" y="0" width="{{ map.width }}" height="{{ map.height }}" fill="none"></rect>
+            {% if map.receiver %}
+            <circle class="receiver-dot" cx="{{ map.receiver.x }}" cy="{{ map.receiver.y }}" r="6"></circle>
+            <text class="receiver-label" x="{{ map.receiver.x }}" y="{{ map.receiver.y }}" dx="10" dy="4">Receiver</text>
+            {% endif %}
+            {% for track in map.tracks %}
+            {% if track.flagged %}
+            <g class="track-group" tabindex="0" role="img" aria-label="{{ track.label }}">
+              <title>{{ track.label }}</title>
+              {% if track.points %}
+              <polyline class="track flagged" points="{{ track.points }}"></polyline>
+              {% endif %}
+              {% if track.marker %}
+              <circle class="track-dot flagged" cx="{{ track.marker.x }}" cy="{{ track.marker.y }}" r="4"></circle>
+              {% endif %}
+            </g>
+            {% else %}
+            <g aria-hidden="true">
+              <title>{{ track.label }}</title>
+              {% if track.points %}
+              <polyline class="track" points="{{ track.points }}"></polyline>
+              {% endif %}
+              {% if track.marker %}
+              <circle class="track-dot" cx="{{ track.marker.x }}" cy="{{ track.marker.y }}" r="3"></circle>
+              {% endif %}
+            </g>
+            {% endif %}
+            {% endfor %}
+          </svg>
+        </div>
+        <figcaption>
+          <p><strong>Map description:</strong> {{ summary.aircraft }} aircraft, {{ summary.flagged_aircraft }} flagged; flagged tracks are dashed, red and focusable with their ICAO, first rule and severity. Positions are schematic great-circle tracks over the recording.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="method" aria-labelledby="method-heading">
+      <h2 id="method-heading">Method and limits</h2>
+      <p>SpoofWatch validates each 112-bit frame with CRC-24, decodes DF17/DF18 identification, airborne position (CPR global and local decoding) and velocity messages, then applies nine heuristics: TELEPORT, VELOCITY_MISMATCH, ALTITUDE_JUMP, ICAO_DUPLICATE, OUT_OF_RANGE, GHOST_SPAWN, FLOOD, INVALID_ICAO and CRC_STORM. The score adds weighted rule hits per aircraft and is capped at 100.</p>
+      <ul>
+        <li>These are heuristics; a finding is a prompt for an analyst, not proof of spoofing.</li>
+        <li>Time-based rules need timestamps. Untimed AVR input uses a synthetic 20 Hz clock and disables them.</li>
+        <li>CPR decoding needs an even/odd pair within 10 s or a recent track fix; the 1,500 NM ambiguity guard rejects implausible jumps.</li>
+        <li>A slow spoof that drifts within physical limits, or a ghost that appears far from the receiver, can evade the corresponding rule.</li>
+        <li>The map is schematic; use the findings table for exact values.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <p>Generated by ADS-B SpoofWatch v{{ version }} — input-only analysis, no RF transmission. Times are HH:MM:SS from the start of the recording.</p>
+  </footer>
+  <script>{{ script|safe }}</script>
+</body>
+</html>
