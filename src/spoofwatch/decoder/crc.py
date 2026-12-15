@@ -6,7 +6,7 @@ division over GF(2). For DF17/DF18 a valid frame has remainder 0.
 
 from __future__ import annotations
 
-__all__ = ["CRC24_POLY", "crc24", "crc_ok"]
+__all__ = ["CRC24_POLY", "crc24", "crc_ok", "parity24"]
 
 CRC24_POLY = 0x1FFF409
 _MASK24 = 0xFFFFFF
@@ -45,3 +45,41 @@ def crc24(frame: bytes) -> int:
 def crc_ok(frame: bytes) -> bool:
     """True when `frame` carries a self-consistent CRC-24 parity."""
     return crc24(frame) == 0
+
+
+# ── Encoder support ───────────────────────────────────────────
+
+
+def _build_inverse() -> tuple[tuple[int, int, int], ...]:
+    """GF(2) basis for inverting ``p -> crc24(p.to_bytes(3, 'big'))``."""
+    basis: list[tuple[int, int, int]] = []
+    for k in range(24):
+        img = crc24((1 << k).to_bytes(3, "big"))
+        vec = 1 << k
+        for piv, bimg, bvec in basis:
+            if img & piv:
+                img ^= bimg
+                vec ^= bvec
+        if img:
+            basis.append((1 << (img.bit_length() - 1), img, vec))
+    basis.sort(key=lambda item: item[0], reverse=True)
+    return tuple(basis)
+
+
+_INVERSE = _build_inverse()
+
+
+def parity24(body: bytes) -> int:
+    """Return the 24-bit parity that makes ``body + parity`` have CRC zero.
+
+    ``crc24(body + zeros)`` is the message remainder; the appended parity
+    bytes must map to that remainder under :func:`crc24`, so the inverse
+    linear map is applied.  Used only by the simulator's encoder.
+    """
+    remainder = crc24(body + b"\x00\x00\x00")
+    value = 0
+    for pivot, image, source in _INVERSE:
+        if remainder & pivot:
+            remainder ^= image
+            value ^= source
+    return value

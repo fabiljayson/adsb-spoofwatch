@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 from spoofwatch.decoder.cpr import encode as cpr_encode
-from spoofwatch.decoder.crc import crc24
+from spoofwatch.decoder.crc import parity24
 
 __all__ = [
     "encode_altitude",
@@ -32,7 +32,7 @@ def _finish(icao: int, me: int, ca: int = 5, df: int = 17) -> bytes:
         raise ValueError(f"ICAO address out of range: {icao!r}")
     header = (df << 107) | (ca << 104) | (icao << 80) | (me << 24)
     body = header.to_bytes(14, "big")[:11]
-    parity = crc24(body + b"\x00\x00\x00")
+    parity = parity24(body)
     return body + parity.to_bytes(3, "big")
 
 
