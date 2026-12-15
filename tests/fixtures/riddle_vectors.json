@@ -1,0 +1,43 @@
+{
+  "ident": {
+    "hex": "8D4840D6202CC371C32CE0576098",
+    "icao": "4840D6",
+    "df": 17,
+    "ca": 5,
+    "tc": 4,
+    "callsign": "KLM1023"
+  },
+  "position": {
+    "even": "8D40621D58C382D690C8AC2863A7",
+    "odd": "8D40621D58C386435CC412692AD6",
+    "icao": "40621D",
+    "tc": 11,
+    "altitude_ft": 38000,
+    "even_cpr": [93000, 51372],
+    "odd_cpr": [74158, 50194],
+    "global_odd_newest": [52.26578, 3.93891],
+    "global_even_newest": [52.25720, 3.91937],
+    "local_even_ref": {
+      "reference": [52.0, 4.0],
+      "position": [52.25720, 3.91937]
+    }
+  },
+  "velocity": {
+    "hex": "8D485020994409940838175B284F",
+    "icao": "485020",
+    "tc": 19,
+    "subtype": 1,
+    "groundspeed_kt": 159,
+    "groundspeed_exact_kt": 159.20113064925135,
+    "track_deg": 182.8803775528476,
+    "vertical_rate_fpm": -832,
+    "geo_minus_baro_ft": 550
+  },
+  "nl": [
+    {"lat": 10.47047, "nl": 59},
+    {"lat": 10.4705, "nl": 58},
+    {"lat": 3.72, "nl": 59}
+  ],
+  "fkys": [3.7226, 11.5533],
+  "fkkd": [4.0064, 9.6947]
+}
