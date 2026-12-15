@@ -1,7 +1,7 @@
 """Command line interface for ADS-B SpoofWatch.
 
 Exit codes (documented in docs/Accessibility.md):
-0 ok, 1 findings above --fail-on, 2 usage error, 3 input error.
+0 ok, 1 findings above --fail-on (or evaluation FAIL), 2 usage error, 3 input error.
 """
 
 from __future__ import annotations
@@ -11,11 +11,12 @@ import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated, Any
 
 import typer
 from rich.console import Console
 
+from spoofwatch import __version__
 from spoofwatch.config import (
     ConfigError,
     Receiver,
@@ -24,14 +25,25 @@ from spoofwatch.config import (
     parse_receiver,
     with_receiver,
 )
-from spoofwatch.decoder.adsb import decode_frame, parse_hex
-from spoofwatch.detect.pipeline import analyze_frames, severity_at_least
+from spoofwatch.decoder.adsb import Decoded, decode_frame, parse_hex
+from spoofwatch.detect.pipeline import AnalysisResult, analyze_frames, severity_at_least
+from spoofwatch.eval.harness import EvalResult
 from spoofwatch.eval.harness import evaluate as run_evaluation
 from spoofwatch.io.reader import FrameReader, InputError, open_input
 from spoofwatch.report.html import render_html
-from spoofwatch.report.jsonl import to_jsonl
-from spoofwatch.report.table import alerts_table, eval_table, print_plain
-from spoofwatch.sim.traffic import avr_text, generate, parse_attack_types, write_outputs
+from spoofwatch.report.jsonl import alert_record, to_jsonl
+from spoofwatch.report.table import (
+    alerts_table,
+    eval_table,
+    print_plain,
+)
+from spoofwatch.sim.traffic import (
+    avr_text,
+    generate,
+    labels_payload,
+    parse_attack_types,
+    write_outputs,
+)
 
 __all__ = ["app"]
 
@@ -45,17 +57,101 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
+_FAIL_ON = ("none", "low", "medium", "high")
+_FORMATS = ("text", "json", "jsonl")
+
+
+# ── Shared helpers ─────────────────────────────────────────────
+
 
 def _version_callback(value: bool) -> None:
     if value:
-        from spoofwatch import __version__
-
         typer.echo(f"spoofwatch {__version__}")
         raise typer.Exit(0)
 
 
+def _fail(message: str, code: int) -> None:
+    typer.echo(f"error: {message}", err=True)
+    raise typer.Exit(code)
+
+
+def _no_color_requested(flag: bool) -> bool:
+    if flag or os.environ.get("NO_COLOR"):
+        return True
+    return not sys.stdout.isatty()
+
+
+def _console(no_color: bool) -> Console:
+    return Console(no_color=no_color, highlight=False, emoji=False, soft_wrap=False)
+
+
+def _resolve_config(config_path: Path | None, command_config: Path | None) -> SpoofwatchConfig:
+    chosen = command_config or config_path
+    try:
+        return load_config(chosen)
+    except ConfigError as exc:
+        _fail(str(exc), 3)
+        raise AssertionError("unreachable") from exc
+
+
+def _resolve_receiver(config: SpoofwatchConfig, text: str | None) -> SpoofwatchConfig:
+    if text is None:
+        return config
+    try:
+        receiver: Receiver = parse_receiver(text)
+    except ConfigError as exc:
+        _fail(str(exc), 2)
+        raise AssertionError("unreachable") from exc
+    return with_receiver(config, receiver)
+
+
+def _max_file_mb(config: SpoofwatchConfig) -> float:
+    env_value = os.environ.get("SPOOFWATCH_MAX_FILE_MB")
+    if env_value:
+        try:
+            value = float(env_value)
+        except ValueError:
+            _fail(f"SPOOFWATCH_MAX_FILE_MB must be a number, got {env_value!r}", 2)
+            raise AssertionError("unreachable") from None
+        if value <= 0:
+            _fail("SPOOFWATCH_MAX_FILE_MB must be positive", 2)
+            raise AssertionError("unreachable") from None
+        return value
+    return float(config.limits.get("max_file_mb", 512.0))
+
+
+def _check_output_path(path: Path, *, force: bool, what: str) -> Path:
+    """Refuse directories, existing files (without ``--force``) and symlinks
+    that resolve outside the current working directory (without ``--force``)."""
+    if path.exists() and path.is_dir():
+        _fail(f"{what} path is a directory: {path}", 3)
+    if not force and path.is_symlink():
+        target = path.resolve()
+        cwd = Path.cwd().resolve()
+        if not target.is_relative_to(cwd):
+            _fail(
+                f"refusing to write {what} through symlink {path} outside the working "
+                "directory (use --force to allow it)",
+                3,
+            )
+    if path.exists() and not force:
+        _fail(f"{what} file already exists: {path} (use --force to overwrite)", 3)
+    return path
+
+
+def _write_text(path: Path, text: str) -> None:
+    try:
+        path.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        _fail(f"cannot write {path}: {exc}", 3)
+
+
+# ── App ────────────────────────────────────────────────────────
+
+
 @app.callback()
 def main(
+    ctx: typer.Context,
     version: Annotated[
         bool,
         typer.Option(
@@ -65,81 +161,68 @@ def main(
             help="Show the version and exit.",
         ),
     ] = False,
+    config: Annotated[
+        Path | None,
+        typer.Option("--config", help="Path to spoofwatch.toml (default: $SPOOFWATCH_CONFIG)."),
+    ] = None,
+    no_color: Annotated[
+        bool, typer.Option("--no-color", help="Disable ANSI colour (also honours NO_COLOR).")
+    ] = False,
 ) -> None:
     """ADS-B SpoofWatch — Mode S 1090 MHz decoder and spoofing detector."""
+    ctx.obj = {"config": config, "no_color": no_color}
 
 
-# ── Shared helpers ─────────────────────────────────────────────
-
-_VALID_FAIL_ON = ("none", "low", "medium", "high")
+# ── decode ─────────────────────────────────────────────────────
 
 
-def _console(no_color: bool) -> Console:
-    return Console(no_color=no_color or bool(os.environ.get("NO_COLOR")), highlight=False)
-
-
-def _fail(message: str, code: int) -> NoReturn:
-    typer.echo(f"error: {message}", err=True)
-    raise typer.Exit(code)
-
-
-def _load(config_path: Path | None) -> SpoofwatchConfig:
-    try:
-        return load_config(config_path)
-    except ConfigError as exc:
-        _fail(str(exc), 2)
-
-
-def _receiver(text: str | None) -> Receiver | None:
-    if text is None:
-        return None
-    try:
-        return parse_receiver(text)
-    except (ConfigError, ValueError) as exc:
-        _fail(str(exc), 2)
-
-
-ConfigOpt = Annotated[
-    Path | None,
-    typer.Option(
-        "--config",
-        help="Path to spoofwatch.toml (default: $SPOOFWATCH_CONFIG or ./spoofwatch.toml).",
-    ),
-]
-NoColorOpt = Annotated[
-    bool, typer.Option("--no-color", help="Disable colour (also honours NO_COLOR).")
-]
+def _decoded_payload(decoded: Decoded) -> dict[str, Any]:
+    payload = asdict(decoded)
+    payload.pop("velocity", None)
+    return payload
 
 
 @app.command()
 def decode(
+    ctx: typer.Context,
     hex_frame: Annotated[
         str,
         typer.Argument(help="One DF17/DF18 frame as hex, e.g. 8D4840D6202CC371C32CE0576098."),
     ],
-    format: Annotated[str, typer.Option("--format", help="Output format: text or json.")] = "text",
+    format: Annotated[
+        str, typer.Option("--format", help="Output format: text or json.")
+    ] = "text",
+    no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
     """Decode a single hex frame and print every field."""
     if format not in ("text", "json"):
-        _fail("--format must be 'text' or 'json'", 2)
+        _fail(f"invalid --format {format!r}; choose text or json", 2)
     try:
         data = parse_hex(hex_frame)
-        decoded = decode_frame(data)
     except ValueError as exc:
-        _fail(f"cannot decode frame: {exc}", 3)
-    fields = {
-        k: v for k, v in asdict(decoded).items() if v is not None and k not in ("velocity", "ts")
-    }
+        _fail(str(exc), 2)
+        raise AssertionError("unreachable") from exc
+    if len(data) != 14:
+        _fail("only 112-bit (14-byte, 28 hex digit) frames can be decoded", 2)
+    decoded = decode_frame(data, ts=0.0)
+    payload = _decoded_payload(decoded)
     if format == "json":
-        typer.echo(json.dumps(fields, default=str))
+        typer.echo(json.dumps(payload, indent=2))
         return
-    width = max(len(k) for k in fields)
-    for key, value in fields.items():
-        typer.echo(f"{key.ljust(width)}  {value}")
+    color = _no_color_requested(no_color or bool((ctx.obj or {}).get("no_color")))
+    console = _console(color)
+    for key, value in payload.items():
+        if value is None:
+            continue
+        console.print(f"{key}: {value}", markup=False, highlight=False)
+
+
+# ── simulate ───────────────────────────────────────────────────
 
 
 @app.command()
 def simulate(
+    ctx: typer.Context,
     minutes: Annotated[
         float, typer.Option("--minutes", help="Duration of synthetic traffic in minutes.")
     ] = 10.0,
@@ -149,44 +232,94 @@ def simulate(
     ] = "all",
     seed: Annotated[int, typer.Option("--seed", help="Random seed for deterministic output.")] = 42,
     output: Annotated[
-        Path, typer.Option("-o", "--output", help="Output .avr path (use '-' for stdout).")
-    ] = Path("-"),
-    force: Annotated[bool, typer.Option("--force", help="Overwrite an existing file.")] = False,
+        str, typer.Option("-o", "--output", help="Output .avr path (use '-' for stdout).")
+    ] = "-",
+    labels: Annotated[
+        Path | None,
+        typer.Option("--labels", help="Labels sidecar path (default: <stem>.labels.json)."),
+    ] = None,
     receiver: Annotated[
         str | None, typer.Option("--receiver", help="Receiver position as lat,lon.")
     ] = None,
-    config: ConfigOpt = None,
+    config: Annotated[
+        Path | None, typer.Option("--config", help="Path to spoofwatch.toml.")
+    ] = None,
+    force: Annotated[bool, typer.Option("--force", help="Overwrite existing files.")] = False,
+    no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
     """Generate clean synthetic traffic with labelled attacks (writes files only)."""
-    cfg = _load(config)
-    rec = _receiver(receiver) or cfg.receiver
+    del no_color
+    obj = ctx.obj or {}
+    cfg = _resolve_receiver(_resolve_config(obj.get("config"), config), receiver)
+    if minutes <= 0:
+        _fail("--minutes must be positive", 2)
+    if aircraft < 1:
+        _fail("--aircraft must be at least 1", 2)
     try:
         attack_types = parse_attack_types(attacks)
-        sim = generate(
-            seed=seed,
-            minutes=minutes,
-            aircraft_count=aircraft,
-            attack_types=attack_types,
-            receiver=rec,
-        )
     except ValueError as exc:
         _fail(str(exc), 2)
-    if str(output) == "-":
-        sys.stdout.write(avr_text(sim))
-        return
-    if output.exists() and not force:
-        _fail(f"{output} already exists (use --force to overwrite)", 2)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    avr_path, labels_path = write_outputs(sim, output)
-    typer.echo(
-        f"wrote {len(sim.frames)} frames from {aircraft} aircraft and {len(sim.labels)} "
-        f"labelled attacks to {avr_path} (labels: {labels_path})",
-        err=True,
+        raise AssertionError("unreachable") from exc
+
+    sim = generate(
+        seed=seed,
+        minutes=minutes,
+        aircraft_count=aircraft,
+        attack_types=attack_types,
+        receiver=cfg.receiver,
     )
+    if output == "-":
+        sys.stdout.write(avr_text(sim))
+        if labels is not None:
+            _write_text(labels, json.dumps(labels_payload(sim), indent=2) + "\n")
+        return
+    out_path = _check_output_path(Path(output), force=force, what="output")
+    labels_path = labels if labels is not None else out_path.with_suffix(".labels.json")
+    labels_path = _check_output_path(labels_path, force=force, what="labels")
+    if labels_path == out_path:
+        _fail("--labels must differ from --output", 2)
+    written_out, written_labels = write_outputs(sim, out_path)
+    if labels_path != written_labels:
+        written_labels.unlink(missing_ok=True)
+        _write_text(labels_path, json.dumps(labels_payload(sim), indent=2) + "\n")
+        written_labels = labels_path
+    typer.echo(
+        f"wrote {written_out} ({len(sim.frames)} frames) and {written_labels} "
+        f"({len(sim.labels)} labels)"
+    )
+
+
+# ── analyze ────────────────────────────────────────────────────
+
+
+def _analysis_payload(result: AnalysisResult) -> dict[str, Any]:
+    alerts = [
+        alert_record(
+            alert,
+            input_sha256=result.input_sha256,
+            config_sha256=result.config_sha256,
+        )
+        for alert in result.alerts
+    ]
+    return {
+        "input": Path(result.input_name).name or result.input_name,
+        "input_sha256": result.input_sha256,
+        "config_sha256": result.config_sha256,
+        "receiver": (
+            {"lat": result.receiver.lat, "lon": result.receiver.lon}
+            if result.receiver is not None
+            else None
+        ),
+        "duration_s": round(result.duration_s, 3),
+        "stats": result.stats,
+        "aircraft": len(result.aircraft),
+        "alerts": alerts,
+    }
 
 
 @app.command()
 def analyze(
+    ctx: typer.Context,
     input_file: Annotated[
         str,
         typer.Argument(help="AVR / MLAT AVR / 'epoch HEX' recording, or '-' for stdin."),
@@ -204,112 +337,213 @@ def analyze(
         str,
         typer.Option("--fail-on", help="Exit 1 when a severity at or above this level is found."),
     ] = "none",
+    format: Annotated[
+        str, typer.Option("--format", help="Stdout format: text, json or jsonl.")
+    ] = "text",
     plain: Annotated[
-        bool, typer.Option("--plain", help="One plain line per alert instead of a table.")
+        bool,
+        typer.Option("--plain", help="One finding per line, no tables or box drawing."),
     ] = False,
-    config: ConfigOpt = None,
-    no_color: NoColorOpt = False,
+    config: Annotated[
+        Path | None, typer.Option("--config", help="Path to spoofwatch.toml.")
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite existing output files.")
+    ] = False,
+    no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
     """Analyse a recording: build tracks, run the 9 rules, report findings."""
-    if fail_on not in _VALID_FAIL_ON:
-        _fail(f"--fail-on must be one of {', '.join(_VALID_FAIL_ON)}", 2)
-    cfg = _load(config)
-    rec = _receiver(receiver) or cfg.receiver
-    cfg = with_receiver(cfg, rec)
-    limits = cfg.limits
-    max_mb = float(os.environ.get("SPOOFWATCH_MAX_FILE_MB", limits.get("max_file_mb", 512.0)))
+    obj = ctx.obj or {}
+    if fail_on not in _FAIL_ON:
+        _fail(f"invalid --fail-on {fail_on!r}; choose {', '.join(_FAIL_ON)}", 2)
+    if format not in _FORMATS:
+        _fail(f"invalid --format {format!r}; choose {', '.join(_FORMATS)}", 2)
+    cfg = _resolve_receiver(_resolve_config(obj.get("config"), config), receiver)
+    if report is not None:
+        _check_output_path(report, force=force, what="report")
+    if jsonl is not None:
+        _check_output_path(jsonl, force=force, what="jsonl")
+
     try:
-        stream = open_input(input_file, max_file_mb=max_mb)
+        stream = open_input(input_file, max_file_mb=_max_file_mb(cfg))
         reader = FrameReader(
             stream,
-            max_file_mb=max_mb,
-            max_line_chars=int(limits.get("max_line_chars", 128)),
-            reorder_buffer_s=float(limits.get("reorder_buffer_s", 2.0)),
-            timestamp_tolerance_s=float(limits.get("timestamp_tolerance_s", 5.0)),
-            close_stream=input_file != "-",
+            max_file_mb=_max_file_mb(cfg),
+            max_line_chars=int(cfg.limits.get("max_line_chars", 128)),
+            reorder_buffer_s=float(cfg.limits.get("reorder_buffer_s", 2.0)),
+            timestamp_tolerance_s=float(cfg.limits.get("timestamp_tolerance_s", 5.0)),
         )
-        result = analyze_frames(reader, cfg, rec, input_name=input_file)
+        result = analyze_frames(reader, cfg, cfg.receiver, input_name=input_file)
     except InputError as exc:
         _fail(str(exc), 3)
 
-    console = _console(no_color)
-    stats = result.stats
-    console.print(
-        f"{stats['frames']} frames, {stats['aircraft']} aircraft, "
-        f"{stats['crc_failures']} CRC failures, {len(result.alerts)} alerts",
-        markup=False,
-    )
-    if result.alerts:
-        if plain:
-            print_plain(console, result.alerts)
-        else:
-            console.print(alerts_table(result.alerts))
-    else:
-        console.print("No findings.", markup=False)
-
-    if jsonl is not None:
-        jsonl.write_text(
-            to_jsonl(
-                result.alerts, input_sha256=result.input_sha256, config_sha256=result.config_sha256
-            ),
-            encoding="utf-8",
-        )
-        console.print(f"alerts written to {jsonl}", markup=False)
     if report is not None:
-        report.write_text(render_html(result), encoding="utf-8")
-        console.print(f"report written to {report}", markup=False)
+        _write_text(report, render_html(result))
+    if jsonl is not None:
+        _write_text(
+            jsonl,
+            to_jsonl(
+                result.alerts,
+                input_sha256=result.input_sha256,
+                config_sha256=result.config_sha256,
+            ),
+        )
 
-    if any(severity_at_least(a.severity, fail_on) for a in result.alerts):
+    color = _no_color_requested(no_color or bool(obj.get("no_color")))
+    console = _console(color)
+    if format == "json":
+        typer.echo(json.dumps(_analysis_payload(result), indent=2))
+    elif format == "jsonl":
+        sys.stdout.write(
+            to_jsonl(
+                result.alerts,
+                input_sha256=result.input_sha256,
+                config_sha256=result.config_sha256,
+            )
+        )
+    elif plain:
+        print_plain(console, result.alerts)
+    else:
+        console.print(
+            f"Frames: {result.stats.get('frames', 0)}  "
+            f"Aircraft: {len(result.aircraft)}  "
+            f"Alerts: {len(result.alerts)}  "
+            f"CRC failures: {result.stats.get('crc_failures', 0)}  "
+            f"Duration: {result.duration_s:.1f} s",
+            markup=False,
+            highlight=False,
+        )
+        if result.stats.get("synthetic_time"):
+            console.print(
+                "Note: input has no timestamps; a synthetic 20 Hz clock was used and "
+                "time-based rules were disabled.",
+                markup=False,
+                highlight=False,
+            )
+        if result.alerts:
+            console.print(alerts_table(result.alerts))
+        else:
+            console.print("No findings.", markup=False, highlight=False)
+
+    flagged = any(severity_at_least(alert.severity, fail_on) for alert in result.alerts)
+    if flagged:
         raise typer.Exit(1)
+
+
+# ── evaluate ───────────────────────────────────────────────────
+
+
+def _eval_payload(result: EvalResult) -> dict[str, Any]:
+    return {
+        "seed": result.seeds[0] if result.seeds else None,
+        "runs": len(result.runs),
+        "seeds": result.seeds,
+        "minutes": result.minutes,
+        "aircraft": result.aircraft_count,
+        "attack_types": list(result.attack_types),
+        "total_labels": result.total_labels,
+        "total_detected": result.total_detected,
+        "total_alerts": result.total_alerts,
+        "matched_alerts": result.matched_alerts,
+        "false_alerts": result.false_alerts,
+        "recall": round(result.recall, 4),
+        "precision": round(result.precision, 4),
+        "clean_aircraft": result.clean_aircraft,
+        "clean_aircraft_flagged": result.clean_aircraft_flagged,
+        "fp_rate": round(result.fp_rate, 4),
+        "per_type": {
+            attack_type: {
+                "labels": metrics.labels,
+                "detected": metrics.detected,
+                "recall": round(metrics.recall, 4),
+                "precision": round(metrics.precision, 4),
+                "alerts": metrics.alerts,
+                "matched_alerts": metrics.matched_alerts,
+                "target": metrics.target,
+            }
+            for attack_type, metrics in result.per_type.items()
+        },
+        "elapsed_s": round(result.elapsed_s, 2),
+        "passed": result.passed,
+        "failures": list(result.failures),
+    }
 
 
 @app.command()
 def evaluate(
+    ctx: typer.Context,
     seed: Annotated[int, typer.Option("--seed", help="Base random seed.")] = 42,
     runs: Annotated[int, typer.Option("--runs", help="Number of seeds to evaluate.")] = 20,
-    minutes: Annotated[float, typer.Option("--minutes", help="Minutes of traffic per run.")] = 5.0,
+    minutes: Annotated[
+        float, typer.Option("--minutes", help="Recording length per run in minutes.")
+    ] = 5.0,
     aircraft: Annotated[int, typer.Option("--aircraft", help="Aircraft per run.")] = 16,
-    format: Annotated[str, typer.Option("--format", help="Output format: text or json.")] = "text",
-    config: ConfigOpt = None,
-    no_color: NoColorOpt = False,
+    attacks: Annotated[
+        str, typer.Option("--attacks", help="Comma-separated attack types, or 'all'.")
+    ] = "all",
+    format: Annotated[
+        str, typer.Option("--format", help="Output format: text or json.")
+    ] = "text",
+    plain: Annotated[bool, typer.Option("--plain", help="Plain text rows, no table.")] = False,
+    receiver: Annotated[
+        str | None, typer.Option("--receiver", help="Receiver position as lat,lon.")
+    ] = None,
+    config: Annotated[
+        Path | None, typer.Option("--config", help="Path to spoofwatch.toml.")
+    ] = None,
+    no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
     """Score detection quality against the simulator's ground-truth labels."""
     if format not in ("text", "json"):
-        _fail("--format must be 'text' or 'json'", 2)
-    cfg = _load(config)
+        _fail(f"invalid --format {format!r}; choose text or json", 2)
+    if runs < 1:
+        _fail("--runs must be at least 1", 2)
     try:
-        result = run_evaluation(
-            seed=seed, runs=runs, minutes=minutes, aircraft_count=aircraft, config=cfg
-        )
+        attack_types = parse_attack_types(attacks)
     except ValueError as exc:
         _fail(str(exc), 2)
+        raise AssertionError("unreachable") from exc
+    obj = ctx.obj or {}
+    cfg = _resolve_receiver(_resolve_config(obj.get("config"), config), receiver)
+    result = run_evaluation(
+        seed=seed,
+        runs=runs,
+        minutes=minutes,
+        aircraft_count=aircraft,
+        attack_types=attack_types,
+        config=cfg,
+        receiver=cfg.receiver,
+    )
     if format == "json":
-        payload = {
-            "seeds": result.seeds,
-            "recall": round(result.recall, 4),
-            "precision": round(result.precision, 4),
-            "fp_rate": round(result.fp_rate, 4),
-            "passed": result.passed,
-            "failures": result.failures,
-            "per_type": {
-                name: {
-                    "labels": m.labels,
-                    "detected": m.detected,
-                    "recall": round(m.recall, 4),
-                    "precision": round(m.precision, 4),
-                }
-                for name, m in result.per_type.items()
-            },
-        }
-        typer.echo(json.dumps(payload))
+        typer.echo(json.dumps(_eval_payload(result), indent=2))
     else:
-        console = _console(no_color)
-        console.print(eval_table(result))
+        console = _console(_no_color_requested(no_color or bool(obj.get("no_color"))))
+        if plain:
+            for attack_type, metrics in result.per_type.items():
+                target = f" target>={metrics.target:.2f}" if metrics.target is not None else ""
+                console.print(
+                    f"{attack_type} labels={metrics.labels} detected={metrics.detected} "
+                    f"recall={metrics.recall:.3f} precision={metrics.precision:.3f}{target}",
+                    markup=False,
+                    highlight=False,
+                )
+            console.print(
+                f"CLEAN aircraft={result.clean_aircraft} "
+                f"flagged={result.clean_aircraft_flagged} fp_rate={result.fp_rate:.3f}",
+                markup=False,
+                highlight=False,
+            )
+        else:
+            console.print(eval_table(result))
         console.print(
-            f"overall recall {result.recall:.3f}, precision {result.precision:.3f}, "
-            f"clean FP rate {result.fp_rate:.3f} over {len(result.seeds)} runs "
-            f"in {result.elapsed_s:.1f}s",
+            f"Seeds {result.seeds[0]}–{result.seeds[-1]} ({len(result.runs)} runs, "
+            f"{result.minutes:g} min each): recall={result.recall:.3f} "
+            f"precision={result.precision:.3f} FP rate={result.fp_rate:.3f} "
+            f"[{'PASS' if result.passed else 'FAIL'}] in {result.elapsed_s:.1f} s",
             markup=False,
+            highlight=False,
         )
+        for failure in result.failures:
+            console.print(f"FAIL: {failure}", markup=False, highlight=False)
     if not result.passed:
         raise typer.Exit(1)
