@@ -26,6 +26,11 @@ class VelocityMismatchRule(Rule):
         fix = event.fix
         if fix is None:
             return []
+        mem = state.rule_mem.setdefault(self.rule_id, {})
+        last_check = float(mem.get("last_check", -1e18))
+        if fix.ts - last_check < 0.6:
+            return []
+        mem["last_check"] = fix.ts
         # Need a recent reported ground speed and track.
         reported = None
         for vel in reversed(state.velocities):
@@ -55,7 +60,6 @@ class VelocityMismatchRule(Rule):
         speed_delta = abs(derived_kt - reported.gs_kt)
         track_delta = abs((derived_track - reported.track_deg + 180.0) % 360.0 - 180.0)
 
-        mem = state.rule_mem.setdefault(self.rule_id, {})
         violated = speed_delta > self._speed_delta_kt or track_delta > self._track_delta_deg
         if not violated:
             mem["count"] = 0

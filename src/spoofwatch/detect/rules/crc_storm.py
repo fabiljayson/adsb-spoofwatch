@@ -27,16 +27,25 @@ class CrcStormRule(Rule):
         mem = state.rule_mem.setdefault(self.rule_id, {})
         window: deque[tuple[float, bool]] | None = mem.get("window")
         if window is None:
-            window = deque(maxlen=self._max_window_samples)
+            window = deque()
             mem["window"] = window
+        failures = int(mem.get("failures", 0))
+        if len(window) >= self._max_window_samples:
+            _, old_ok = window.popleft()
+            if not old_ok:
+                failures -= 1
         window.append((event.ts, event.crc_ok))
+        if not event.crc_ok:
+            failures += 1
         cutoff = event.ts - self._window_s
         while window and window[0][0] < cutoff:
-            window.popleft()
+            _, old_ok = window.popleft()
+            if not old_ok:
+                failures -= 1
+        mem["failures"] = failures
         total = len(window)
         if total < self._min_frames:
             return []
-        failures = sum(1 for _, ok in window if not ok)
         ratio = failures / total
         if ratio <= self._failure_ratio:
             return []

@@ -23,7 +23,11 @@ class FloodRule(Rule):
         if decoded is None or decoded.kind != "position":
             return []
         cutoff = event.ts - self._window_s
-        count = sum(1 for t in state.msg_times if t > cutoff)
+        count = 0
+        for t in reversed(state.msg_times):
+            if t <= cutoff:
+                break
+            count += 1
         rate = count / self._window_s
         if rate <= self._max_rate:
             return []

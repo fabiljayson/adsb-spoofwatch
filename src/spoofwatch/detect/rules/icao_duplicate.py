@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import math
+
 from spoofwatch.config import RuleConfig
 from spoofwatch.detect.base import Alert, Event, Rule
 from spoofwatch.geo import haversine_nm
 from spoofwatch.track.tracker import AircraftState
 
 __all__ = ["IcaoDuplicateRule"]
+
+_NM_PER_DEG_LAT = 60.0
+_DEG = math.pi / 180.0
 
 
 class IcaoDuplicateRule(Rule):
@@ -24,33 +29,76 @@ class IcaoDuplicateRule(Rule):
         fix = event.fix
         if fix is None:
             return []
-        recent = [p for p in state.positions if fix.ts - p.ts <= self._window_s]
-        if len(recent) < 4:
+        mem = state.rule_mem.setdefault(self.rule_id, {})
+        last_check = float(mem.get("last_check", -1e18))
+        if fix.ts - last_check < 0.6:
             return []
+        mem["last_check"] = fix.ts
+        cutoff = fix.ts - self._window_s
+        lat = fix.lat
+        lon = fix.lon
+        cos_lat = math.cos(lat * _DEG)
+        cluster_lo_sq = (self._cluster_nm * 0.85) ** 2
+        cluster_hi_sq = (self._cluster_nm * 1.15) ** 2
+        sep_lo = self._separation_nm * 0.85
+        sep_hi = self._separation_nm * 1.15
 
+        recent = 0
         near = 0
-        near_times: list[float] = []
-        far_distances: list[float] = []
-        far_times: list[float] = []
-        for point in recent:
-            dist = haversine_nm(fix.lat, fix.lon, point.lat, point.lon)
+        min_near_ts = float("inf")
+        far = 0
+        max_far_ts = -float("inf")
+        max_far_nm = 0.0
+        for point in state.positions:
+            if point.ts < cutoff:
+                continue
+            recent += 1
+            dy = (point.lat - lat) * _NM_PER_DEG_LAT
+            dx = (point.lon - lon) * _NM_PER_DEG_LAT * cos_lat
+            approx_sq = dx * dx + dy * dy
+            if approx_sq <= cluster_lo_sq:
+                near += 1
+                if point.ts < min_near_ts:
+                    min_near_ts = point.ts
+                continue
+            approx = approx_sq**0.5
+            if approx < sep_lo:
+                if approx_sq < cluster_hi_sq:
+                    dist = haversine_nm(lat, lon, point.lat, point.lon)
+                    if dist <= self._cluster_nm:
+                        near += 1
+                        if point.ts < min_near_ts:
+                            min_near_ts = point.ts
+                continue
+            if approx < sep_hi and approx_sq < cluster_hi_sq:
+                dist = haversine_nm(lat, lon, point.lat, point.lon)
+                if dist <= self._cluster_nm:
+                    near += 1
+                    if point.ts < min_near_ts:
+                        min_near_ts = point.ts
+                continue
+            dist = haversine_nm(lat, lon, point.lat, point.lon)
             if dist <= self._cluster_nm:
                 near += 1
-                near_times.append(point.ts)
+                if point.ts < min_near_ts:
+                    min_near_ts = point.ts
             elif dist > self._separation_nm:
-                far_distances.append(dist)
-                far_times.append(point.ts)
-        if near < 2 or len(far_distances) < 2:
+                far += 1
+                if dist > max_far_nm:
+                    max_far_nm = dist
+                if point.ts > max_far_ts:
+                    max_far_ts = point.ts
+
+        if recent < 4 or near < 2 or far < 2:
             return []
         # Two "persistent" clusters: the near cluster must have been seen for
         # at least 1 s (a teleport pair only stays 1 s per location), and the
         # far cluster must still be reporting within the last second.
-        if fix.ts - min(near_times) < 1.0:
+        if fix.ts - min_near_ts < 1.0:
             return []
-        if fix.ts - max(far_times) > 1.0:
+        if fix.ts - max_far_ts > 1.0:
             return []
 
-        mem = state.rule_mem.setdefault(self.rule_id, {})
         last_alert = float(mem.get("last_alert", -1e18))
         if fix.ts - last_alert < self._cooldown_s:
             return []
@@ -63,9 +111,9 @@ class IcaoDuplicateRule(Rule):
                 severity=self.severity,
                 score=0,
                 evidence={
-                    "separation_nm": round(max(far_distances), 1),
+                    "separation_nm": round(max_far_nm, 1),
                     "near_fixes": near,
-                    "far_fixes": len(far_distances),
+                    "far_fixes": far,
                     "window_s": self._window_s,
                 },
                 line_no=event.line_no,
