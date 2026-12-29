@@ -95,6 +95,39 @@ spoofwatch analyze --listen 127.0.0.1:30003 --input-format sbs --duration 600
 Timestamps are taken from the local clock at receipt time, so time-based rules
 see real elapsed time.
 
+### Dashboard
+
+A local web dashboard shows detection happening live on a map. It needs the
+optional `ui` extra (FastAPI + uvicorn) and Node.js only if you want to rebuild
+the frontend — the built bundle is committed under `src/spoofwatch/ui/static`,
+so `pip install -e ".[ui]"` is enough to run it:
+
+```bash
+pip install -e ".[ui]"
+
+# synthetic traffic with on-demand attack injection (seed 42)
+spoofwatch ui --port 8000 --source sim --seed 42 --speed 8
+
+# replay a recording
+spoofwatch ui --source file --file samples/fkys-attack.avr --speed 20
+
+# live dump1090/readsb feed
+spoofwatch ui --source live --listen 127.0.0.1:30005
+```
+
+Open http://127.0.0.1:8000 — aircraft appear as heading-rotated icons
+(slate = clean, amber = suspected, red = confirmed, cyan dashed = ghost),
+with trails, a live alert feed, and a bottom bar with message rate and —
+for the simulator — live recall/precision labelled *synthetic*. The attack
+panel injects each attack type on demand so you can watch the rules fire.
+Basemap tiles come from OpenStreetMap; when offline the map falls back to a
+dark background and everything else keeps working.
+
+![Dashboard demo: seed 42, TELEPORT and GHOST_SPAWN injected live](docs/assets/dashboard.gif)
+
+The REST/WebSocket API (`/ws/stream`, `/api/rules`, `/api/sim/start`,
+`/api/sim/inject`, `/api/metrics`) is documented in `src/spoofwatch/ui/`.
+
 ## Tests
 
 ```bash
@@ -106,6 +139,7 @@ ruff check . && mypy src
 ## Roadmap
 
 - [x] Live input from dump1090/readsb feeds: Beast binary (30005), SBS-1 (30003), hex lines; `--listen`, `--input-format`, `--duration`
+- [x] Local web dashboard (`spoofwatch ui`): live map, alert feed, attack injection, sim metrics
 - [ ] Multilateration-free range sanity using RSSI from Beast frames (RSSI is parsed but not yet used by rules)
 - [ ] Surface position (TC 5 to 8) and operational status (TC 31) decoding
 - [ ] ML anomaly layer on top of rules (link to thesis work)

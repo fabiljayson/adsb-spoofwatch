@@ -22,7 +22,8 @@ def _config():
 
 
 def _sim_app(**kwargs):
-    return create_app(_config(), source="sim", **{"seed": 7, "aircraft": 4, "minutes": 1.0, "speed": 200.0, **kwargs})
+    params = {"seed": 7, "aircraft": 4, "minutes": 1.0, "speed": 200.0, **kwargs}
+    return create_app(_config(), source="sim", **params)
 
 
 # ── REST endpoints ─────────────────────────────────────────────
@@ -148,32 +149,31 @@ KNOWN_TYPES = {"snapshot", "aircraft", "alert", "stats", "status", "attack", "re
 
 
 def test_websocket_stream_schema() -> None:
-    with TestClient(_sim_app()) as client:
-        with client.websocket_connect("/ws/stream") as ws:
-            first = ws.receive_json()
-            assert first["type"] == "snapshot"
-            assert SNAPSHOT_KEYS <= set(first)
-            assert first["receiver"]["lat"] == pytest.approx(3.7226, abs=0.01)
-            for ac in first["aircraft"]:
-                assert AIRCRAFT_KEYS <= set(ac)
-            for al in first["alerts"]:
-                assert ALERT_KEYS <= set(al)
+    with TestClient(_sim_app()) as client, client.websocket_connect("/ws/stream") as ws:
+        first = ws.receive_json()
+        assert first["type"] == "snapshot"
+        assert set(first) >= SNAPSHOT_KEYS
+        assert first["receiver"]["lat"] == pytest.approx(3.7226, abs=0.01)
+        for ac in first["aircraft"]:
+            assert set(ac) >= AIRCRAFT_KEYS
+        for al in first["alerts"]:
+            assert set(al) >= ALERT_KEYS
 
-            seen: set[str] = set()
-            deadline = time.time() + 8
-            while time.time() < deadline and "stats" not in seen:
-                msg = ws.receive_json()
-                assert msg["type"] in KNOWN_TYPES
-                seen.add(msg["type"])
-                if msg["type"] == "aircraft":
-                    for ac in msg["aircraft"]:
-                        assert AIRCRAFT_KEYS <= set(ac)
-                if msg["type"] == "alert":
-                    assert ALERT_KEYS <= set(msg)
-                    assert msg["severity"] in ("low", "medium", "high")
-                    assert isinstance(msg["reason"], str) and msg["reason"]
-            assert "aircraft" in seen
-            assert "stats" in seen
+        seen: set[str] = set()
+        deadline = time.time() + 8
+        while time.time() < deadline and "stats" not in seen:
+            msg = ws.receive_json()
+            assert msg["type"] in KNOWN_TYPES
+            seen.add(msg["type"])
+            if msg["type"] == "aircraft":
+                for ac in msg["aircraft"]:
+                    assert set(ac) >= AIRCRAFT_KEYS
+            if msg["type"] == "alert":
+                assert set(msg) >= ALERT_KEYS
+                assert msg["severity"] in ("low", "medium", "high")
+                assert isinstance(msg["reason"], str) and msg["reason"]
+        assert "aircraft" in seen
+        assert "stats" in seen
 
 
 def test_websocket_receives_alert_after_inject() -> None:
@@ -186,7 +186,7 @@ def test_websocket_receives_alert_after_inject() -> None:
             while time.time() < deadline and not got_alert:
                 msg = ws.receive_json()
                 if msg["type"] == "alert":
-                    assert ALERT_KEYS <= set(msg)
+                    assert set(msg) >= ALERT_KEYS
                     assert msg["synthetic"] is True
                     got_alert = True
             assert got_alert, "expected a detection alert after GHOST_SPAWN injection"
