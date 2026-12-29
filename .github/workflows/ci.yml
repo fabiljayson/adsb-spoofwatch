@@ -23,8 +23,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package with dev extras
-        run: pip install -e ".[dev]"
+      - name: Install package with dev and ui extras
+        run: pip install -e ".[dev,ui]"
 
       - name: Ruff lint
         run: ruff check .
@@ -89,8 +89,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Install package with ui extra
-        run: pip install -e ".[ui]"
+      - name: Install package with dev and ui extras
+        run: pip install -e ".[dev,ui]"
 
       - name: Frontend dependencies
         working-directory: web
