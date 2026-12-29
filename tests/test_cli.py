@@ -41,9 +41,7 @@ def test_decode_prints_ident_fields() -> None:
 
 
 def test_decode_json_format() -> None:
-    result = runner.invoke(
-        app, ["decode", "8D40621D58C382D690C8AC2863A7", "--format", "json"]
-    )
+    result = runner.invoke(app, ["decode", "8D40621D58C382D690C8AC2863A7", "--format", "json"])
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
     assert payload["icao"] == "40621D"

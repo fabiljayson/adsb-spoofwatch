@@ -189,9 +189,7 @@ def decode(
         str,
         typer.Argument(help="One DF17/DF18 frame as hex, e.g. 8D4840D6202CC371C32CE0576098."),
     ],
-    format: Annotated[
-        str, typer.Option("--format", help="Output format: text or json.")
-    ] = "text",
+    format: Annotated[str, typer.Option("--format", help="Output format: text or json.")] = "text",
     no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
     """Decode a single hex frame and print every field."""
@@ -481,9 +479,7 @@ def evaluate(
     attacks: Annotated[
         str, typer.Option("--attacks", help="Comma-separated attack types, or 'all'.")
     ] = "all",
-    format: Annotated[
-        str, typer.Option("--format", help="Output format: text or json.")
-    ] = "text",
+    format: Annotated[str, typer.Option("--format", help="Output format: text or json.")] = "text",
     plain: Annotated[bool, typer.Option("--plain", help="Plain text rows, no table.")] = False,
     receiver: Annotated[
         str | None, typer.Option("--receiver", help="Receiver position as lat,lon.")
