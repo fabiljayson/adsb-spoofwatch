@@ -601,3 +601,83 @@ def evaluate(
             console.print(f"FAIL: {failure}", markup=False, highlight=False)
     if not result.passed:
         raise typer.Exit(1)
+
+
+# ── ui ─────────────────────────────────────────────────────────
+
+
+@app.command()
+def ui(
+    ctx: typer.Context,
+    port: Annotated[int, typer.Option("--port", help="Port to listen on.")] = 8000,
+    source: Annotated[
+        str, typer.Option("--source", help="Data source: sim, file or live.")
+    ] = "sim",
+    file: Annotated[
+        Path | None, typer.Option("--file", help="Recording to replay (source=file).")
+    ] = None,
+    listen: Annotated[
+        str | None,
+        typer.Option(
+            "--listen", help="dump1090/readsb TCP feed, e.g. 127.0.0.1:30005 (source=live)."
+        ),
+    ] = None,
+    input_format: Annotated[
+        str, typer.Option("--input-format", help="Feed format: auto, beast, sbs or lines.")
+    ] = "auto",
+    seed: Annotated[int, typer.Option("--seed", help="Simulator seed.")] = 42,
+    aircraft: Annotated[int, typer.Option("--aircraft", help="Simulated aircraft count.")] = 16,
+    minutes: Annotated[
+        float, typer.Option("--minutes", help="Simulated recording length in minutes.")
+    ] = 10.0,
+    speed: Annotated[
+        float, typer.Option("--speed", help="Playback speed multiplier for sim/file sources.")
+    ] = 4.0,
+    receiver: Annotated[
+        str | None, typer.Option("--receiver", help="Receiver position as lat,lon.")
+    ] = None,
+    host: Annotated[str, typer.Option("--host", help="Bind address.")] = "127.0.0.1",
+    config: Annotated[
+        Path | None, typer.Option("--config", help="Path to spoofwatch.toml.")
+    ] = None,
+    no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
+) -> None:
+    """Serve the live detection dashboard in a browser."""
+    del no_color  # the dashboard is a web UI; colour flags do not apply
+    if source not in ("sim", "file", "live"):
+        _fail(f"invalid --source {source!r}; choose sim, file or live", 2)
+    obj = ctx.obj or {}
+    cfg = _resolve_receiver(_resolve_config(obj.get("config"), config), receiver)
+    try:
+        import uvicorn
+
+        from spoofwatch.ui.app import create_app
+    except ImportError:
+        _fail(
+            "the dashboard requires the 'ui' extra: pip install 'spoofwatch[ui]'",
+            3,
+        )
+        raise AssertionError("unreachable") from None
+    try:
+        app = create_app(
+            cfg,
+            source=source,
+            file=str(file) if file else None,
+            listen=listen,
+            input_format=input_format,
+            seed=seed,
+            aircraft=aircraft,
+            minutes=minutes,
+            speed=speed,
+            receiver=receiver,
+        )
+    except ValueError as exc:
+        _fail(str(exc), 2)
+        raise AssertionError("unreachable") from exc
+    console = _console(_no_color_requested(False))
+    console.print(
+        f"SpoofWatch dashboard: http://{host}:{port}/  (source={source})",
+        markup=False,
+        highlight=False,
+    )
+    uvicorn.run(app, host=host, port=port, log_level="warning")

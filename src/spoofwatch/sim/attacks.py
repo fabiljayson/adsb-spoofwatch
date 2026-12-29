@@ -28,7 +28,7 @@ from spoofwatch.sim.traffic import (
     SimFrame,
 )
 
-__all__ = ["inject_attacks"]
+__all__ = ["inject_attack_now", "inject_attacks"]
 
 _SLOT_INDEX = {name: index for index, name in enumerate(ATTACK_TYPES)}
 _SLOT_COUNT = len(ATTACK_TYPES)
@@ -374,14 +374,7 @@ def inject_attacks(
     seq = seq_start
     labels: list[AttackLabel] = []
 
-    targets = list(aircraft)
-    rng.shuffle(targets)
-    target_slots = {
-        "TELEPORT": targets[0 % len(targets)],
-        "ICAO_DUPLICATE": targets[1 % len(targets)],
-        "ALTITUDE_JUMP": targets[2 % len(targets)],
-        "FLOOD": targets[3 % len(targets)],
-    }
+    target_slots = _target_slots(aircraft, rng)
     attack_dur = _attack_duration(duration_s)
 
     for attack_type in ATTACK_TYPES:
@@ -389,45 +382,104 @@ def inject_attacks(
             continue
         t_start = _slot_start(duration_s, attack_type)
         t_end = min(duration_s - 1.0, t_start + attack_dur)
-
-        if attack_type == "TELEPORT":
-            frames, seq, label = _teleport(
-                frames, target_slots["TELEPORT"], rng, receiver, t_start, t_end, seq
-            )
-            labels.append(label)
-        elif attack_type == "ICAO_DUPLICATE":
-            frames, seq, label = _icao_duplicate(
-                frames, target_slots["ICAO_DUPLICATE"], rng, receiver, t_start, t_end, seq
-            )
-            labels.append(label)
-        elif attack_type == "ALTITUDE_JUMP":
-            frames, label = _altitude_jump(frames, target_slots["ALTITUDE_JUMP"], t_start, t_end)
-            labels.append(label)
-        elif attack_type == "FLOOD":
-            frames, seq, label = _flood(frames, target_slots["FLOOD"], t_start, t_end, seq)
-            labels.append(label)
-        elif attack_type == "GHOST_SPAWN":
-            bearing = rng.uniform(0.0, 360.0)
-            dist = rng.uniform(6.0, 16.0)
-            spawn_lat, spawn_lon = destination_point(receiver.lat, receiver.lon, bearing, dist)
-            heading = (bearing + 180.0 + rng.uniform(-30.0, 30.0)) % 360.0
-            frames, seq, label = _ghost_spawn(
-                frames,
-                rng,
-                receiver,
-                t_start,
-                t_end,
-                seq,
-                spawn_lat,
-                spawn_lon,
-                callsign="GHOST1",
-                speed_kt=rng.uniform(250.0, 420.0),
-                track_deg=heading,
-                alt_ft=rng.randrange(15000, 35025, 25),
-            )
-            labels.append(label)
-        elif attack_type == "INVALID_ICAO":
-            frames, seq, label = _invalid_icao(frames, rng, receiver, t_start, t_end, seq)
-            labels.append(label)
+        frames, seq, label = _apply_attack(
+            attack_type,
+            frames,
+            aircraft,
+            target_slots,
+            rng,
+            receiver,
+            t_start,
+            t_end,
+            seq,
+        )
+        labels.append(label)
 
     return frames, labels
+
+
+def _target_slots(aircraft: list[Aircraft], rng: random.Random) -> dict[str, Aircraft]:
+    targets = list(aircraft)
+    rng.shuffle(targets)
+    return {
+        "TELEPORT": targets[0 % len(targets)],
+        "ICAO_DUPLICATE": targets[1 % len(targets)],
+        "ALTITUDE_JUMP": targets[2 % len(targets)],
+        "FLOOD": targets[3 % len(targets)],
+    }
+
+
+def _apply_attack(
+    attack_type: str,
+    frames: list[SimFrame],
+    aircraft: list[Aircraft],
+    target_slots: dict[str, Aircraft],
+    rng: random.Random,
+    receiver: Receiver,
+    t_start: float,
+    t_end: float,
+    seq: int,
+) -> tuple[list[SimFrame], int, AttackLabel]:
+    if attack_type == "TELEPORT":
+        return _teleport(frames, target_slots["TELEPORT"], rng, receiver, t_start, t_end, seq)
+    if attack_type == "ICAO_DUPLICATE":
+        return _icao_duplicate(
+            frames, target_slots["ICAO_DUPLICATE"], rng, receiver, t_start, t_end, seq
+        )
+    if attack_type == "ALTITUDE_JUMP":
+        frames, label = _altitude_jump(frames, target_slots["ALTITUDE_JUMP"], t_start, t_end)
+        return frames, seq, label
+    if attack_type == "FLOOD":
+        return _flood(frames, target_slots["FLOOD"], t_start, t_end, seq)
+    if attack_type == "GHOST_SPAWN":
+        bearing = rng.uniform(0.0, 360.0)
+        dist = rng.uniform(6.0, 16.0)
+        spawn_lat, spawn_lon = destination_point(receiver.lat, receiver.lon, bearing, dist)
+        heading = (bearing + 180.0 + rng.uniform(-30.0, 30.0)) % 360.0
+        return _ghost_spawn(
+            frames,
+            rng,
+            receiver,
+            t_start,
+            t_end,
+            seq,
+            spawn_lat,
+            spawn_lon,
+            callsign="GHOST1",
+            speed_kt=rng.uniform(250.0, 420.0),
+            track_deg=heading,
+            alt_ft=rng.randrange(15000, 35025, 25),
+        )
+    if attack_type == "INVALID_ICAO":
+        return _invalid_icao(frames, rng, receiver, t_start, t_end, seq)
+    raise ValueError(f"unknown attack type {attack_type!r}")
+
+
+def inject_attack_now(
+    frames: list[SimFrame],
+    aircraft: list[Aircraft],
+    attack_type: str,
+    rng: random.Random,
+    receiver: Receiver,
+    t_start: float,
+    t_end: float,
+    *,
+    seq_start: int = 0,
+) -> tuple[list[SimFrame], AttackLabel]:
+    """Inject a single attack into a pending frame list starting at ``t_start``.
+
+    Unlike :func:`inject_attacks` (which schedules every attack in its own
+    time slot), this applies one attack immediately over ``[t_start, t_end)``.
+    The caller is responsible for re-sorting the returned frames by
+    ``(ts, seq)`` before replaying them.
+    """
+    if attack_type not in ATTACK_TYPES:
+        allowed = ", ".join(ATTACK_TYPES)
+        raise ValueError(f"unknown attack type {attack_type!r} (expected one of: {allowed})")
+    if not aircraft:
+        raise ValueError("cannot inject an aircraft attack without aircraft")
+    target_slots = _target_slots(aircraft, rng)
+    frames, _, label = _apply_attack(
+        attack_type, frames, aircraft, target_slots, rng, receiver, t_start, t_end, seq_start
+    )
+    return frames, label
