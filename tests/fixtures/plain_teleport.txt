@@ -1,0 +1,2 @@
+0342EC TELEPORT high score=35 implied_kt=302251 at 00:00:10
+0342EC TELEPORT high score=35 implied_kt=827378 at 00:00:15
