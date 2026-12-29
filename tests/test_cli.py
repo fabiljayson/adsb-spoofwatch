@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -211,8 +212,11 @@ def test_analyze_invalid_receiver_is_usage_error(tmp_path: Path) -> None:
 def test_ui_help() -> None:
     result = runner.invoke(app, ["ui", "--help"])
     assert result.exit_code == 0
-    assert "--source" in result.stdout, result.stdout
-    assert "--port" in result.stdout
+    # typer's rich help may inject ANSI styling inside option names on
+    # colour-capable CI runners; compare against the stripped text.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+    assert "--source" in plain
+    assert "--port" in plain
 
 
 def test_ui_rejects_bad_source() -> None:
