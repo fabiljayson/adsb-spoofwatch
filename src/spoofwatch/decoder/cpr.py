@@ -86,18 +86,22 @@ def global_decode(
     if lat_odd >= 270.0:
         lat_odd -= 360.0
 
-    if nl(lat_even) != nl(lat_odd):
+    n_even = nl(lat_even)
+    n_odd = nl(lat_odd)
+    if n_even != n_odd:
         return None
 
     if even_is_newer:
         lat = lat_even
-        n_ = max(nl(lat), 1)
-        m = math.floor(lon_e * (nl(lat) - 1) - lon_o * nl(lat) + 0.5)
+        nl_lat = n_even
+        n_ = max(nl_lat, 1)
+        m = math.floor(lon_e * (nl_lat - 1) - lon_o * nl_lat + 0.5)
         lon = (360.0 / n_) * (m % n_ + lon_e)
     else:
         lat = lat_odd
-        n_ = max(nl(lat) - 1, 1)
-        m = math.floor(lon_e * (nl(lat) - 1) - lon_o * nl(lat) + 0.5)
+        nl_lat = n_odd
+        n_ = max(nl_lat - 1, 1)
+        m = math.floor(lon_e * (nl_lat - 1) - lon_o * nl_lat + 0.5)
         lon = (360.0 / n_) * (m % n_ + lon_o)
 
     if lon > 180.0:

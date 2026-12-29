@@ -105,23 +105,23 @@ def decode_frame(data: bytes, ts: float = 0.0) -> Decoded:
     if len(data) != 14:
         raise ValueError(f"DF17/18 frames are 112 bits (14 bytes), got {len(data) * 8} bits")
     value = int.from_bytes(data, "big")
-    df = _take(value, 1, 5, 112)
+    df = value >> 107
     valid = crc_ok(data)
     if df not in (17, 18):
         return Decoded(
             ts=ts,
-            icao=f"{_take(value, 9, 24, 112):06X}",
+            icao=f"{(value >> 80) & 0xFFFFFF:06X}",
             df=df,
             tc=0,
             kind="other",
             crc_ok=valid,
         )
-    ca = _take(value, 6, 3, 112)
-    icao = f"{_take(value, 9, 24, 112):06X}"
-    tc = _take(value, 33, 5, 112)
+    ca = (value >> 104) & 0x7
+    icao = f"{(value >> 80) & 0xFFFFFF:06X}"
+    tc = (value >> 75) & 0x1F
 
     if tc == 19:
-        me = _take(value, 33, 56, 112)
+        me = (value >> 24) & 0xFFFFFFFFFFFFFF
         vel = decode_velocity(me)
         return Decoded(
             ts=ts,
@@ -144,16 +144,16 @@ def decode_frame(data: bytes, ts: float = 0.0) -> Decoded:
             df=df,
             tc=tc,
             kind="ident",
-            callsign=_decode_callsign(_take(value, 33, 56, 112)),
+            callsign=_decode_callsign((value >> 24) & 0xFFFFFFFFFFFF),
             ca=ca,
             crc_ok=valid,
         )
 
     if 9 <= tc <= 18 or 20 <= tc <= 22:
-        cpr_odd = bool(_take(value, 54, 1, 112))
-        cpr_lat = _take(value, 55, 17, 112)
-        cpr_lon = _take(value, 72, 17, 112)
-        ac = _take(value, 41, 12, 112)
+        cpr_odd = bool((value >> 58) & 0x1)
+        cpr_lat = (value >> 41) & 0x1FFFF
+        cpr_lon = (value >> 24) & 0x1FFFF
+        ac = (value >> 60) & 0xFFF
         if 9 <= tc <= 18:
             alt, alt_status = decode_ac_status(ac)
             alt_ft: int | None = round(alt) if alt is not None else None
