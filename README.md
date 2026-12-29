@@ -77,6 +77,24 @@ Commands read `spoofwatch.toml` from the current directory (or `$SPOOFWATCH_CONF
 
 Input format: one frame per line, dump1090 AVR style (`*8D4840D6202CC371C32CE0576098;`) or with a timestamp (`@0000123456AB8D4840D6...;` / `1734250000.125 8D4840D6...`).
 
+### Live receiver feed
+
+`analyze` can also connect straight to a dump1090/readsb output port instead
+of a file — auto-detects Beast binary (30005), SBS-1 (30003) or line formats:
+
+```bash
+# Beast binary feed (readsb/dump1090-fa --net-bi-port 30005)
+spoofwatch analyze --listen 127.0.0.1:30005 --report live.html --jsonl alerts.jsonl
+
+# SBS-1 feed (dump1090 --net-sbs-port 30003)
+spoofwatch analyze --listen 127.0.0.1:30003 --input-format sbs --duration 600
+
+# Ctrl-C stops capture and writes the report; --duration N bounds it in seconds.
+```
+
+Timestamps are taken from the local clock at receipt time, so time-based rules
+see real elapsed time.
+
 ## Tests
 
 ```bash
@@ -87,8 +105,8 @@ ruff check . && mypy src
 
 ## Roadmap
 
-- [ ] Live input from dump1090 TCP port 30002 (raw) and 30005 (Beast)
-- [ ] Multilateration-free range sanity using RSSI from Beast frames
+- [x] Live input from dump1090/readsb feeds: Beast binary (30005), SBS-1 (30003), hex lines; `--listen`, `--input-format`, `--duration`
+- [ ] Multilateration-free range sanity using RSSI from Beast frames (RSSI is parsed but not yet used by rules)
 - [ ] Surface position (TC 5 to 8) and operational status (TC 31) decoding
 - [ ] ML anomaly layer on top of rules (link to thesis work)
 - [ ] OpenSky Network historical replay importer

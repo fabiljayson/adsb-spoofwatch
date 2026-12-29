@@ -5,6 +5,7 @@
 | Component | Module | Responsibility |
 |---|---|---|
 | Reader | `spoofwatch/io/reader.py` | Streams lines from a file or stdin, parses AVR (`*HEX;`), MLAT AVR (`@TTTTTTTTTTTTHEX;`) and `epoch HEX` formats, enforces limits, yields `RawFrame(ts, bytes)` |
+| Live reader | `spoofwatch/io/live.py` | TCP client for dump1090/readsb feeds: Beast binary (30005), SBS-1 (30003), hex lines; auto-detect; timestamps from local monotonic clock |
 | CRC | `spoofwatch/decoder/crc.py` | CRC-24 with generator `0x1FFF409`, table-driven; returns remainder (0 = valid for DF17) |
 | Decoder | `spoofwatch/decoder/adsb.py` | DF, CA, ICAO, TC dispatch; identification, airborne position (raw CPR + altitude), velocity |
 | CPR | `spoofwatch/decoder/cpr.py` | `nl(lat)`, `global_decode(even, odd)`, `local_decode(frame, ref_lat, ref_lon)`, `encode(lat, lon, odd)` |
@@ -58,7 +59,7 @@ class Alert:      ts: float; icao: str; rule: RuleId; severity: Literal["low","m
 ```mermaid
 flowchart LR
     subgraph Input
-        F[AVR / MLAT file or stdin]
+        F[AVR / MLAT file, stdin or --listen feed]
         S[Simulator<br/>traffic + attacks]
     end
     F --> R[Reader<br/>limits + format parse]
@@ -88,7 +89,7 @@ adsb-spoofwatch/
 ├── Design.md  Agents.md            # written by Jayson, never by the agent
 ├── src/spoofwatch/
 │   ├── cli.py  config.py  geo.py   # haversine, bearing, destination point, NM constants
-│   ├── io/reader.py
+│   ├── io/{reader.py, live.py}
 │   ├── decoder/{crc.py, adsb.py, cpr.py, altitude.py, velocity.py, icao_blocks.py}
 │   ├── sim/{encoder.py, traffic.py, attacks.py}
 │   ├── track/tracker.py

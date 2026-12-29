@@ -52,8 +52,8 @@ Detection rules: `TELEPORT` (implied speed > 1,000 kt), `VELOCITY_MISMATCH` (rep
 
 ## Stretch goals
 
-- Live TCP input from dump1090 port 30002
-- Beast binary format parser (with RSSI and 12 MHz timestamps)
+- [x] Live TCP input from dump1090/readsb feeds (Beast 30005, SBS-1 30003, hex lines)
+- [x] Beast binary format parser (14-byte Mode-S long frames; RSSI byte consumed, MLAT timestamps ignored in favour of local clock)
 - Replay attack detector (same frame sequence re-seen with time offset)
 - Leaflet map with track animation in the report
 - Docker image published to GHCR

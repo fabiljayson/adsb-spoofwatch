@@ -11,6 +11,7 @@ from spoofwatch.decoder.adsb import Decoded, decode_frame
 from spoofwatch.detect.base import SEVERITY_ORDER, Alert, Event, Rule
 from spoofwatch.detect.rules import build_rules
 from spoofwatch.detect.score import Scorer
+from spoofwatch.io.live import LiveReader
 from spoofwatch.io.reader import FrameReader, RawFrame
 from spoofwatch.track.tracker import AircraftState, Tracker
 
@@ -299,7 +300,7 @@ def _summarize_aircraft(detector: Detector, alerts: list[Alert]) -> list[Aircraf
 
 
 def analyze_frames(
-    reader: FrameReader,
+    reader: FrameReader | LiveReader,
     config: SpoofwatchConfig,
     receiver: Receiver | None,
     *,

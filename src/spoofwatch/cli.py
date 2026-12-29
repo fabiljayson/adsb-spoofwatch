@@ -29,6 +29,7 @@ from spoofwatch.decoder.adsb import Decoded, decode_frame, parse_hex
 from spoofwatch.detect.pipeline import AnalysisResult, analyze_frames, severity_at_least
 from spoofwatch.eval.harness import EvalResult
 from spoofwatch.eval.harness import evaluate as run_evaluation
+from spoofwatch.io.live import LiveReader, connect_feed
 from spoofwatch.io.reader import FrameReader, InputError, open_input
 from spoofwatch.report.html import render_html
 from spoofwatch.report.jsonl import alert_record, to_jsonl
@@ -137,6 +138,17 @@ def _check_output_path(path: Path, *, force: bool, what: str) -> Path:
     if path.exists() and not force:
         _fail(f"{what} file already exists: {path} (use --force to overwrite)", 3)
     return path
+
+
+def _install_sigint_handler(reader: LiveReader) -> None:
+    """Close the feed on Ctrl-C so analysis finalizes instead of aborting."""
+    import signal
+
+    def _handler(signum: int, frame: object) -> None:
+        del signum, frame
+        reader.close()
+
+    signal.signal(signal.SIGINT, _handler)
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -319,9 +331,31 @@ def _analysis_payload(result: AnalysisResult) -> dict[str, Any]:
 def analyze(
     ctx: typer.Context,
     input_file: Annotated[
-        str,
+        str | None,
         typer.Argument(help="AVR / MLAT AVR / 'epoch HEX' recording, or '-' for stdin."),
-    ],
+    ] = None,
+    listen: Annotated[
+        str | None,
+        typer.Option(
+            "--listen",
+            help="Connect to a live feed at host:port instead of a file "
+            "(e.g. a dump1090/readsb Beast port 30005 or SBS port 30003).",
+        ),
+    ] = None,
+    input_format: Annotated[
+        str,
+        typer.Option(
+            "--input-format",
+            help="Live feed format: auto, beast, sbs or lines.",
+        ),
+    ] = "auto",
+    duration: Annotated[
+        float,
+        typer.Option(
+            "--duration",
+            help="Seconds to capture from --listen (0 = until Ctrl-C).",
+        ),
+    ] = 0.0,
     receiver: Annotated[
         str | None, typer.Option("--receiver", help="Receiver position as lat,lon.")
     ] = None,
@@ -350,30 +384,54 @@ def analyze(
     ] = False,
     no_color: Annotated[bool, typer.Option("--no-color", help="Disable ANSI colour.")] = False,
 ) -> None:
-    """Analyse a recording: build tracks, run the 9 rules, report findings."""
+    """Analyse a recording or live feed: build tracks, run the 9 rules, report."""
     obj = ctx.obj or {}
     if fail_on not in _FAIL_ON:
         _fail(f"invalid --fail-on {fail_on!r}; choose {', '.join(_FAIL_ON)}", 2)
     if format not in _FORMATS:
         _fail(f"invalid --format {format!r}; choose {', '.join(_FORMATS)}", 2)
+    if input_format not in ("auto", "beast", "sbs", "lines"):
+        _fail(
+            f"invalid --input-format {input_format!r}; choose auto, beast, sbs or lines",
+            2,
+        )
+    if duration < 0:
+        _fail("--duration must be >= 0", 2)
+    if listen is not None and input_file is not None:
+        _fail("give either an input file or --listen, not both", 2)
+    if listen is None and input_file is None:
+        input_file = "-"
     cfg = _resolve_receiver(_resolve_config(obj.get("config"), config), receiver)
     if report is not None:
         _check_output_path(report, force=force, what="report")
     if jsonl is not None:
         _check_output_path(jsonl, force=force, what="jsonl")
 
+    live_reader: LiveReader | None = None
+    reader: FrameReader | LiveReader
     try:
-        stream = open_input(input_file, max_file_mb=_max_file_mb(cfg))
-        reader = FrameReader(
-            stream,
-            max_file_mb=_max_file_mb(cfg),
-            max_line_chars=int(cfg.limits.get("max_line_chars", 128)),
-            reorder_buffer_s=float(cfg.limits.get("reorder_buffer_s", 2.0)),
-            timestamp_tolerance_s=float(cfg.limits.get("timestamp_tolerance_s", 5.0)),
-        )
-        result = analyze_frames(reader, cfg, cfg.receiver, input_name=input_file)
+        if listen is not None:
+            stream = connect_feed(listen)
+            live_reader = LiveReader(stream, input_format, duration_s=duration)
+            name = f"live:{listen}"
+            reader = live_reader
+        else:
+            name = input_file or "-"
+            stream = open_input(name, max_file_mb=_max_file_mb(cfg))
+            reader = FrameReader(
+                stream,
+                max_file_mb=_max_file_mb(cfg),
+                max_line_chars=int(cfg.limits.get("max_line_chars", 128)),
+                reorder_buffer_s=float(cfg.limits.get("reorder_buffer_s", 2.0)),
+                timestamp_tolerance_s=float(cfg.limits.get("timestamp_tolerance_s", 5.0)),
+            )
+        if live_reader is not None:
+            _install_sigint_handler(live_reader)
+        result = analyze_frames(reader, cfg, cfg.receiver, input_name=name)
     except InputError as exc:
         _fail(str(exc), 3)
+    except OSError as exc:
+        _fail(f"cannot connect to {listen}: {exc}", 3)
 
     if report is not None:
         _write_text(report, render_html(result))
