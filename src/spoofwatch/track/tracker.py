@@ -170,11 +170,16 @@ class Tracker:
         if result is None:
             return None
         lat, lon = result
-        if (
-            prev is not None
-            and haversine_nm(prev.lat, prev.lon, lat, lon) > self._ambiguity_guard_nm
-        ):
-            return None
+        if prev is not None:
+            # Cheap conservative screen: both coordinate deltas below 1000 NM
+            # imply a great-circle distance under 1415 NM, below the guard.
+            dlat_nm = abs(lat - prev.lat) * 60.0
+            dlon = abs(lon - prev.lon)
+            if dlon > 180.0:
+                dlon = 360.0 - dlon
+            far_box = not (dlat_nm < 1000.0 and dlon * 60.0 < 1000.0)
+            if far_box and haversine_nm(prev.lat, prev.lon, lat, lon) > self._ambiguity_guard_nm:
+                return None
         return Fix(ts=decoded.ts, lat=lat, lon=lon, alt_ft=decoded.alt_ft)
 
     def _global(self, state: AircraftState, decoded: Decoded) -> tuple[float, float] | None:

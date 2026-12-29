@@ -12,23 +12,24 @@ __all__ = ["EARTH_RADIUS_NM", "bearing_deg", "destination_point", "haversine_nm"
 
 # IUGG mean Earth radius, 6371.0088 km, expressed in nautical miles.
 EARTH_RADIUS_NM = 6371.0088 / 1.852
+_DEG = math.pi / 180.0
 
 
 def haversine_nm(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Return the great-circle distance between two points in nautical miles."""
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    d_phi = math.radians(lat2 - lat1)
-    d_lambda = math.radians(lon2 - lon1)
+    phi1 = lat1 * _DEG
+    phi2 = lat2 * _DEG
+    d_phi = (lat2 - lat1) * _DEG
+    d_lambda = (lon2 - lon1) * _DEG
     a = math.sin(d_phi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
     return 2.0 * EARTH_RADIUS_NM * math.asin(min(1.0, math.sqrt(a)))
 
 
 def bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Return the initial (forward) bearing from point 1 to point 2, in degrees [0, 360)."""
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    d_lambda = math.radians(lon2 - lon1)
+    phi1 = lat1 * _DEG
+    phi2 = lat2 * _DEG
+    d_lambda = (lon2 - lon1) * _DEG
     y = math.sin(d_lambda) * math.cos(phi2)
     x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(d_lambda)
     return math.degrees(math.atan2(y, x)) % 360.0

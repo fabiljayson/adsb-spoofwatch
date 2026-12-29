@@ -7,8 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
 from spoofwatch.config import Receiver, SpoofwatchConfig
-from spoofwatch.decoder.adsb import decode_frame
-from spoofwatch.decoder.crc import crc_ok
+from spoofwatch.decoder.adsb import Decoded, decode_frame
 from spoofwatch.detect.base import SEVERITY_ORDER, Alert, Event, Rule
 from spoofwatch.detect.rules import build_rules
 from spoofwatch.detect.score import Scorer
@@ -71,8 +70,49 @@ def _is_crc_relevant(df: int) -> bool:
     return df in (17, 18)
 
 
+#: Rules that need a resolved fix; rules that need any decoded frame;
+#: rules that see every frame (CRC failures included).
+_FIX_RULES = frozenset(
+    {
+        "TELEPORT",
+        "VELOCITY_MISMATCH",
+        "ALTITUDE_JUMP",
+        "ICAO_DUPLICATE",
+        "OUT_OF_RANGE",
+        "GHOST_SPAWN",
+    }
+)
+
+
+_POSITION_RULES = frozenset({"FLOOD"})
+_TRACK_RULES = frozenset({"INVALID_ICAO"})
+
+
+def _split_rules(
+    rules: list[Rule],
+) -> tuple[list[Rule], list[Rule], list[Rule], list[Rule]]:
+    crc_rules: list[Rule] = []
+    fix_rules: list[Rule] = []
+    position_rules: list[Rule] = []
+    track_rules: list[Rule] = []
+    for rule in rules:
+        if rule.rule_id == "CRC_STORM":
+            crc_rules.append(rule)
+        elif rule.rule_id in _FIX_RULES:
+            fix_rules.append(rule)
+        elif rule.rule_id in _POSITION_RULES:
+            position_rules.append(rule)
+        elif rule.rule_id in _TRACK_RULES:
+            track_rules.append(rule)
+        else:
+            position_rules.append(rule)
+    return crc_rules, fix_rules, position_rules, track_rules
+
+
 class Detector:
     """Stateful detector fed frame by frame."""
+
+    _CACHE_LIMIT = 65536
 
     def __init__(
         self,
@@ -85,6 +125,12 @@ class Detector:
         self.receiver = receiver
         self.tracker = Tracker(config, receiver)
         self.rules: list[Rule] = build_rules(config, receiver, synthetic_time=synthetic_time)
+        (
+            self._crc_rules,
+            self._fix_rules,
+            self._position_rules,
+            self._track_rules,
+        ) = _split_rules(self.rules)
         self._global_state = AircraftState(icao=_GLOBAL_ICAO)
         self.scorer = Scorer()
         self.alerts: list[Alert] = []
@@ -94,6 +140,7 @@ class Detector:
         self.synthetic_time = synthetic_time
         self.first_ts: float | None = None
         self.last_ts: float | None = None
+        self._decode_cache: dict[bytes, Decoded] = {}
 
     # ── Helpers ────────────────────────────────────────────────
 
@@ -103,22 +150,42 @@ class Detector:
             return
         self.synthetic_time = True
         self.rules = build_rules(self.config, self.receiver, synthetic_time=True)
+        (
+            self._crc_rules,
+            self._fix_rules,
+            self._position_rules,
+            self._track_rules,
+        ) = _split_rules(self.rules)
         for state in self.tracker.states().values():
             state.rule_mem.clear()
         self._global_state.rule_mem.clear()
 
+    def _record(self, alert: Alert) -> None:
+        cfg = self.config.rules.get(alert.rule)
+        version = cfg.version if cfg is not None else "1.0"
+        self.alerts.append(replace(alert, rule_version=version))
+
     def _observe(self, event: Event, state: AircraftState) -> None:
-        for rule in self.rules:
-            if rule.rule_id == "CRC_STORM":
-                rf_state = self._global_state
-            else:
-                if not event.crc_ok:
-                    continue
-                rf_state = state
-            for alert in rule.observe(event, rf_state):
-                cfg = self.config.rules.get(alert.rule)
-                version = cfg.version if cfg is not None else "1.0"
-                self.alerts.append(replace(alert, rule_version=version))
+        for rule in self._crc_rules:
+            for alert in rule.observe(event, self._global_state):
+                self._record(alert)
+        if not event.crc_ok:
+            return
+        decoded = event.decoded
+        if decoded is not None:
+            if not state.rule_mem.get("_track_checked"):
+                state.rule_mem["_track_checked"] = {"done": True}
+                for rule in self._track_rules:
+                    for alert in rule.observe(event, state):
+                        self._record(alert)
+            if decoded.kind == "position":
+                for rule in self._position_rules:
+                    for alert in rule.observe(event, state):
+                        self._record(alert)
+        if event.fix is not None:
+            for rule in self._fix_rules:
+                for alert in rule.observe(event, state):
+                    self._record(alert)
 
     def process(self, raw: RawFrame) -> None:
         """Process one raw frame."""
@@ -136,12 +203,20 @@ class Detector:
         if not _is_crc_relevant(df):
             self.ignored += 1
             return
-        if not crc_ok(data):
+        template = self._decode_cache.get(data)
+        if template is None:
+            fresh = decode_frame(data, ts=ts)
+            if len(self._decode_cache) >= self._CACHE_LIMIT:
+                self._decode_cache.clear()
+            self._decode_cache[data] = fresh
+            decoded = fresh
+        else:
+            decoded = replace(template, ts=ts)
+        if not decoded.crc_ok:
             self.crc_failures += 1
             event = Event(ts=ts, decoded=None, crc_ok=False, line_no=raw.line_no)
             self._observe(event, self._global_state)
             return
-        decoded = decode_frame(data, ts=ts)
         state, fix = self.tracker.update(decoded)
         event = Event(ts=ts, decoded=decoded, fix=fix, crc_ok=True, line_no=raw.line_no)
         self._observe(event, state)
