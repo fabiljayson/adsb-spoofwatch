@@ -206,3 +206,15 @@ def test_analyze_invalid_receiver_is_usage_error(tmp_path: Path) -> None:
     avr.write_text("*8D4840D6202CC371C32CE0576098;\n")
     result = runner.invoke(app, ["analyze", str(avr), "--receiver", "999,0"])
     assert result.exit_code == 2
+
+
+def test_ui_help() -> None:
+    result = runner.invoke(app, ["ui", "--help"])
+    assert result.exit_code == 0
+    assert "--source" in result.stdout
+    assert "--port" in result.stdout
+
+
+def test_ui_rejects_bad_source() -> None:
+    result = runner.invoke(app, ["ui", "--source", "bogus"])
+    assert result.exit_code == 2

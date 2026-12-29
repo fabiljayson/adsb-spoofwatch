@@ -158,6 +158,11 @@ class FeedRunner:
             "synthetic": self.synthetic,
             "speed": self.speed,
             "sim_ts": round(self.sim_ts, 2),
+            "receiver": (
+                {"lat": self.receiver.lat, "lon": self.receiver.lon}
+                if self.receiver is not None
+                else None
+            ),
             "aircraft": _aircraft_events(self, self.sim_ts),
             "alerts": list(self._recent_alerts),
         }

@@ -38,3 +38,7 @@ alerts.jsonl
 
 # a11y check tooling
 scripts/a11y/node_modules/
+
+# frontend
+web/node_modules/
+web/dist/
