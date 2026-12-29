@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data:; script-src &#39;sha256-leHGgwhrFVN0c+1690/cJlJEKnq7sNLC5xP7/UZB95g=&#39;">
+  <title>SpoofWatch report — fkys-attack.avr</title>
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-strong: #075985;
+      --primary-soft: #bae6fd;
+      --surface: #e0f2fe;
+      --surface-muted: #bae6fd;
+      --card: #f8fcff;
+      --text: #082f49;
+      --border: #075985;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+      --space-xxl: 32px;
+      --space-section: 48px;
+      --font-sans: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --motion-fast: 120ms;
+      --motion-normal: 180ms;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #082f49;
+        --surface-muted: #0b3a5a;
+        --card: #0e4468;
+        --text: #e0f2fe;
+        --primary-soft: #0b3a5a;
+        --border: #7dd3fc;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 500px at 15% -10%, rgba(14, 165, 233, 0.28), transparent 60%),
+        radial-gradient(900px 420px at 100% 0%, rgba(186, 230, 253, 0.55), transparent 55%),
+        var(--surface);
+      min-height: 100vh;
+    }
+    ::selection { background-color: var(--primary-soft); color: var(--text); text-shadow: 0 0 12px var(--primary); }
+    .skip-link {
+      position: absolute;
+      left: var(--space-lg);
+      top: -60px;
+      z-index: 10;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .skip-link:focus { top: var(--space-lg); }
+    header, main { max-width: 1100px; margin: 0 auto; padding: 0 var(--space-lg); }
+    header { padding-top: var(--space-xxl); }
+    .eyebrow {
+      margin: 0 0 var(--space-xs);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary-strong);
+    }
+    @media (prefers-color-scheme: dark) { .eyebrow { color: var(--primary-soft); } }
+    h1 { margin: 0 0 var(--space-sm); font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 700; line-height: 1.2; }
+    h2 { margin: 0 0 var(--space-md); font-size: 1.3rem; font-weight: 700; }
+    h3 { margin: var(--space-lg) 0 var(--space-sm); font-size: 1.05rem; font-weight: 700; }
+    p { margin: 0 0 var(--space-md); }
+    a { color: var(--primary-strong); }
+    @media (prefers-color-scheme: dark) { a { color: var(--primary-soft); } }
+    :focus-visible { outline: 3px solid var(--border); outline-offset: 2px; border-radius: var(--radius-sm); }
+    nav.toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 0; margin: var(--space-lg) 0 0; }
+    nav.toc a {
+      display: inline-block;
+      min-height: 24px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
+    }
+    nav.toc a:hover { background: var(--surface-muted); }
+    main { padding-bottom: var(--space-section); }
+    section {
+      margin-top: var(--space-xxl);
+      padding: var(--space-xl);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px rgba(8, 47, 73, 0.12);
+    }
+    dl.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-lg); margin: 0; }
+    dl.summary div { padding: var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+    dl.summary dt { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary-strong); }
+    @media (prefers-color-scheme: dark) { dl.summary dt { color: var(--primary-soft); } }
+    dl.summary dd { margin: var(--space-xs) 0 0; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+    .hash { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 400; }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    caption { text-align: left; padding: var(--space-md) var(--space-lg); font-weight: 700; background: var(--surface); border-bottom: 1px solid var(--border); }
+    th, td { padding: var(--space-sm) var(--space-md); text-align: left; vertical-align: top; border-bottom: 1px solid rgba(7, 85, 133, 0.35); }
+    thead th { background: var(--surface); white-space: nowrap; }
+    th button {
+      appearance: none;
+      min-width: 24px;
+      min-height: 24px;
+      padding: var(--space-xs) var(--space-sm);
+      margin: calc(-1 * var(--space-xs)) 0;
+      font: inherit;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    th button:hover { background: var(--surface-muted); border-color: var(--border); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.time, td.icao { white-space: nowrap; font-family: var(--font-mono); font-size: 0.86rem; }
+    .sev {
+      display: inline-block;
+      white-space: nowrap;
+      padding: 2px var(--space-sm);
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+    }
+    .sev-high { background: var(--danger); color: #ffffff; }
+    .sev-medium { background: var(--warning); color: #082f49; }
+    .sev-low { background: var(--primary-strong); color: #ffffff; }
+    figure { margin: 0; }
+    .map-scroll { overflow-x: auto; }
+    svg.map { display: block; width: 100%; min-width: 300px; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .track { fill: none; stroke: var(--primary-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .track.flagged { stroke: var(--danger); stroke-width: 2.5; stroke-dasharray: 8 6; animation: dash-flow 1.6s linear infinite; }
+    .track-dot { fill: var(--primary-strong); }
+    .track-dot.flagged { fill: var(--danger); }
+    .receiver-dot { fill: var(--success); stroke: var(--text); stroke-width: 1.5; }
+    .receiver-label { fill: var(--text); font-size: 12px; font-weight: 700; }
+    .track:focus-visible { outline: none; stroke-width: 4; }
+    .track:focus-visible + .track-dot, .track:focus { stroke-width: 4; }
+    .track-label { fill: var(--danger); font-size: 11px; font-weight: 700; }
+    @keyframes dash-flow { to { stroke-dashoffset: -28; } }
+    @media (prefers-reduced-motion: reduce) {
+      .track.flagged { animation: none; }
+      nav.toc a { transition: none; }
+    }
+    ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-sm); }
+    ul.plain li { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+    .empty { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--surface); border: 1px dashed var(--border); }
+    footer { max-width: 1100px; margin: 0 auto; padding: 0 var(--space-lg) var(--space-xxl); color: var(--text); font-size: 0.85rem; }
+    @media (max-width: 480px) {
+      header, main, footer { padding-left: var(--space-md); padding-right: var(--space-md); }
+      section { padding: var(--space-lg); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#findings">Skip to findings</a>
+  <header>
+    <p class="eyebrow">ADS-B SpoofWatch</p>
+    <h1>SpoofWatch report — <span class="hash">fkys-attack.avr</span></h1>
+    <p>Rule-based spoofing analysis of a recorded 1090 MHz Mode S stream. Reads only; nothing is transmitted.</p>
+    <nav class="toc" aria-label="Report sections">
+      <ul>
+        <li><a href="#summary">Summary</a></li>
+        <li><a href="#findings">Findings</a></li>
+        <li><a href="#aircraft">Aircraft</a></li>
+        <li><a href="#map">Map</a></li>
+        <li><a href="#method">Method and limits</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section id="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <dl class="summary">
+        <div><dt>Findings</dt><dd>40</dd></div>
+        <div><dt>Aircraft tracked</dt><dd>27</dd></div>
+        <div><dt>Aircraft flagged</dt><dd>6</dd></div>
+        <div><dt>Frames analysed</dt><dd>146243</dd></div>
+        <div><dt>Duration</dt><dd>00:29:59</dd></div>
+        <div><dt>CRC failures</dt><dd>1403</dd></div>
+        <div><dt>Malformed lines</dt><dd>0</dd></div>
+        <div><dt>Out-of-order frames</dt><dd>0</dd></div>
+        <div><dt>Receiver</dt><dd>3.7226, 11.5533</dd></div>
+        <div><dt>Rules evaluated</dt><dd>9</dd></div>
+        <div><dt>Input SHA-256</dt><dd class="hash">5f835216d2b4773a1c1d0db5693e15dd4db43fae82f56c68e3eda95b2cb2e387</dd></div>
+        <div><dt>Config SHA-256</dt><dd class="hash">84fbc1ea74cf50fe104ea0e45d66937f21d7ef095f273a9adbf601671d336833</dd></div>
+      </dl>
+    </section>
+
+    <section id="findings" aria-labelledby="findings-heading">
+      <h2 id="findings-heading">Findings</h2>
+      <p>The table lists every alert in time order. Use the column buttons to re-sort; the current sort is announced to assistive technology.</p>
+      <div class="table-wrap" role="region" aria-label="Findings table, scrolls horizontally" tabindex="0">
+        <table id="findings-table">
+          <caption>40 findings, time from start of recording</caption>
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="ascending"><button type="button" data-col="0" data-dir="ascending">Time</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="1">ICAO</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="2">Rule</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="3">Severity</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="4">Score</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-col="5">Evidence</button></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="time" data-value="272.000">00:04:32</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=512919, dist_nm=121.11, dt_s=0.85</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="277.150">00:04:37</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=286469, dist_nm=79.57, dt_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="282.150">00:04:42</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=320823, dist_nm=89.12, dt_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="287.150">00:04:47</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=299868, dist_nm=83.3, dt_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="293.150">00:04:53</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=442412, dist_nm=122.89, dt_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="298.150">00:04:58</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=449764, dist_nm=124.93, dt_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="304.150">00:05:04</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=183502, dist_nm=101.95, dt_s=2</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="310.977">00:05:10</td>
+              <td class="icao">0340E4</td>
+              <td>TELEPORT</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>implied_kt=514541, dist_nm=261.09, dt_s=1.827</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="486.492">00:08:06</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=183.3, near_fixes=11, far_fixes=2, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="492.000">00:08:12</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=360.2, near_fixes=3, far_fixes=12, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="498.000">00:08:18</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=360.2, near_fixes=3, far_fixes=10, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="504.000">00:08:24</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=360.2, near_fixes=3, far_fixes=11, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="509.018">00:08:29</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=181.1, near_fixes=10, far_fixes=5, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="514.150">00:08:34</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=360.2, near_fixes=3, far_fixes=13, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="520.000">00:08:40</td>
+              <td class="icao">03408D</td>
+              <td>ICAO_DUPLICATE</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="35">35</td>
+              <td>separation_nm=180.4, near_fixes=5, far_fixes=9, window_s=5</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="702.500">00:11:42</td>
+              <td class="icao">0343FE</td>
+              <td>GHOST_SPAWN</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="30">30</td>
+              <td>dist_nm=10, alt_ft=31400, spawn_radius_nm=20</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="918.046">00:15:18</td>
+              <td class="icao">034286</td>
+              <td>ALTITUDE_JUMP</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>rate_fpm=1.1822e+06, alt_change_ft=10000, dt_s=0.508, alt_ft=36100</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="958.549">00:15:58</td>
+              <td class="icao">034286</td>
+              <td>ALTITUDE_JUMP</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>rate_fpm=1.06936e+06, alt_change_ft=-10000, dt_s=0.561, alt_ft=26100</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1134.160">00:18:54</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=11, count=11, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1136.160">00:18:56</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1138.160">00:18:58</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1140.160">00:19:00</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1142.160">00:19:02</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1144.160">00:19:04</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1146.160">00:19:06</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1148.160">00:19:08</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1150.160">00:19:10</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1152.160">00:19:12</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1154.160">00:19:14</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1156.160">00:19:16</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1158.160">00:19:18</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1160.160">00:19:20</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1162.160">00:19:22</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1164.160">00:19:24</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1166.160">00:19:26</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1168.160">00:19:28</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1170.160">00:19:30</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=52, count=52, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1172.160">00:19:32</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=51, count=51, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1174.515">00:19:34</td>
+              <td class="icao">034001</td>
+              <td>FLOOD</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>msgs_per_s=27, count=27, window_s=1</td>
+            </tr>
+            <tr>
+              <td class="time" data-value="1350.000">00:22:30</td>
+              <td class="icao">000000</td>
+              <td>INVALID_ICAO</td>
+              <td data-value="high"><span class="sev sev-high">HIGH ▲</span></td>
+              <td class="num" data-value="25">25</td>
+              <td>reason=blocked, icao=000000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="aircraft" aria-labelledby="aircraft-heading">
+      <h2 id="aircraft-heading">Aircraft</h2>
+      <div class="table-wrap" role="region" aria-label="Aircraft table, scrolls horizontally" tabindex="0">
+        <table>
+          <caption>27 aircraft, highest score first</caption>
+          <thead>
+            <tr>
+              <th scope="col">ICAO</th>
+              <th scope="col">Callsign</th>
+              <th scope="col">Fixes</th>
+              <th scope="col">Score (0–100)</th>
+              <th scope="col">Rules fired</th>
+              <th scope="col">First seen</th>
+              <th scope="col">Last seen</th>
+              <th scope="col">Max altitude (ft)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="icao">03408D</td>
+              <td>KEN878</td>
+              <td class="num">120</td>
+              <td class="num">35</td>
+              <td>ICAO_DUPLICATE</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">38125</td>
+            </tr>
+            <tr>
+              <td class="icao">0340E4</td>
+              <td>CMR125</td>
+              <td class="num">120</td>
+              <td class="num">35</td>
+              <td>TELEPORT</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">15225</td>
+            </tr>
+            <tr>
+              <td class="icao">0343FE</td>
+              <td>GHOST1</td>
+              <td class="num">76</td>
+              <td class="num">30</td>
+              <td>GHOST_SPAWN</td>
+              <td class="time">00:11:42</td>
+              <td class="time">00:12:21</td>
+              <td class="num">31400</td>
+            </tr>
+            <tr>
+              <td class="icao">000000</td>
+              <td>—</td>
+              <td class="num">79</td>
+              <td class="num">25</td>
+              <td>INVALID_ICAO</td>
+              <td class="time">00:22:30</td>
+              <td class="time">00:23:09</td>
+              <td class="num">28900</td>
+            </tr>
+            <tr>
+              <td class="icao">034001</td>
+              <td>AFR713</td>
+              <td class="num">120</td>
+              <td class="num">25</td>
+              <td>FLOOD</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">25725</td>
+            </tr>
+            <tr>
+              <td class="icao">034286</td>
+              <td>AFR510</td>
+              <td class="num">120</td>
+              <td class="num">25</td>
+              <td>ALTITUDE_JUMP</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">26100</td>
+            </tr>
+            <tr>
+              <td class="icao">034017</td>
+              <td>RAM796</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">23650</td>
+            </tr>
+            <tr>
+              <td class="icao">034036</td>
+              <td>AFR674</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">21275</td>
+            </tr>
+            <tr>
+              <td class="icao">034060</td>
+              <td>DLA981</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">31600</td>
+            </tr>
+            <tr>
+              <td class="icao">034082</td>
+              <td>SAA494</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">38325</td>
+            </tr>
+            <tr>
+              <td class="icao">0340A3</td>
+              <td>RAM975</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">28675</td>
+            </tr>
+            <tr>
+              <td class="icao">0340B2</td>
+              <td>KLM704</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">35850</td>
+            </tr>
+            <tr>
+              <td class="icao">0340BD</td>
+              <td>SWR489</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">12200</td>
+            </tr>
+            <tr>
+              <td class="icao">03414D</td>
+              <td>TAP479</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">13650</td>
+            </tr>
+            <tr>
+              <td class="icao">03415E</td>
+              <td>CMR646</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">38500</td>
+            </tr>
+            <tr>
+              <td class="icao">03416D</td>
+              <td>CMR619</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">35975</td>
+            </tr>
+            <tr>
+              <td class="icao">034197</td>
+              <td>KLM256</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">37150</td>
+            </tr>
+            <tr>
+              <td class="icao">0341B3</td>
+              <td>ETH771</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">17300</td>
+            </tr>
+            <tr>
+              <td class="icao">0341C1</td>
+              <td>KLM801</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">11625</td>
+            </tr>
+            <tr>
+              <td class="icao">0341EA</td>
+              <td>ETH159</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">34875</td>
+            </tr>
+            <tr>
+              <td class="icao">03421E</td>
+              <td>KEN242</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">31925</td>
+            </tr>
+            <tr>
+              <td class="icao">0342B8</td>
+              <td>TAP214</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">23475</td>
+            </tr>
+            <tr>
+              <td class="icao">0342E4</td>
+              <td>SAA691</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">24800</td>
+            </tr>
+            <tr>
+              <td class="icao">034331</td>
+              <td>SWR470</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">14650</td>
+            </tr>
+            <tr>
+              <td class="icao">034361</td>
+              <td>KEN448</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">15225</td>
+            </tr>
+            <tr>
+              <td class="icao">034397</td>
+              <td>ETH703</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">18150</td>
+            </tr>
+            <tr>
+              <td class="icao">0343AC</td>
+              <td>DLA649</td>
+              <td class="num">120</td>
+              <td class="num">0</td>
+              <td>—</td>
+              <td class="time">00:00:00</td>
+              <td class="time">00:29:59</td>
+              <td class="num">25000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="map" aria-labelledby="map-heading">
+      <h2 id="map-heading">Map</h2>
+      <figure>
+        <div class="map-scroll" role="region" aria-label="Map, scrolls horizontally" tabindex="0">
+          <svg class="map" viewBox="0 0 800 520" role="img" aria-labelledby="map-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="map-title">Track map</title>
+            <desc id="map-desc">27 aircraft tracked, 6 flagged; flagged tracks are drawn dashed and are keyboard-focusable. The findings table above lists the same facts.</desc>
+            <rect x="0" y="0" width="800" height="520" fill="none"></rect>
+            <circle class="receiver-dot" cx="377.4" cy="278.2" r="6"></circle>
+            <text class="receiver-label" x="377.4" y="278.2" dx="10" dy="4">Receiver</text>
+            <g class="track-group" tabindex="0" role="img" aria-label="03408D, ICAO_DUPLICATE, high">
+              <title>03408D, ICAO_DUPLICATE, high</title>
+              <polyline class="track flagged" points="229.5,355.9 229.5,355.8 229.4,355.6 229.4,355.5 229.3,355.4 229.3,355.3 229.2,355.1 229.2,355.0 229.1,354.9 229.1,354.8 229.0,354.6 229.0,354.5 228.9,354.4 228.9,354.3 228.8,354.1 228.8,354.0 228.7,353.9 228.7,353.8 228.6,353.6 228.6,353.5 228.5,353.4 228.5,353.3 228.4,353.2 228.4,353.0 228.3,352.8 228.3,352.7 228.2,352.6 228.2,352.5 228.1,352.3 228.1,352.2 228.0,352.1 228.0,352.0 227.9,351.8 227.9,351.7 227.8,351.6 227.8,351.5 227.7,351.4 227.7,351.2 227.6,351.1 227.6,351.0 227.5,350.9 227.5,350.7 227.4,350.6 227.4,350.5 227.3,350.4 227.3,350.2 227.2,350.1 227.2,350.0 227.1,349.8 227.0,349.7 227.0,349.6 226.9,349.4 226.9,349.3 226.8,349.2 226.8,349.1 226.7,348.9 226.7,348.8 226.6,348.7 226.6,348.6 226.5,348.4"></polyline>
+              <circle class="track-dot flagged" cx="226.5" cy="348.4" r="4"></circle>
+            </g>
+            <g class="track-group" tabindex="0" role="img" aria-label="0340E4, TELEPORT, high">
+              <title>0340E4, TELEPORT, high</title>
+              <polyline class="track flagged" points="224.7,222.7 224.7,222.6 224.9,222.6 225.0,222.5 225.0,222.5 225.1,222.4 225.2,222.4 225.3,222.4 225.4,222.3 225.5,222.3 225.6,222.2 225.6,222.2 225.7,222.1 225.8,222.1 225.9,222.1 226.0,222.0 226.1,222.0 226.1,221.9 226.2,221.9 226.3,221.9 226.4,221.8 226.5,221.8 226.6,221.7 226.6,221.7 226.7,221.7 226.8,221.6 226.9,221.6 227.0,221.5 227.1,221.5 227.2,221.4 227.2,221.4 227.3,221.4 227.4,221.3 227.5,221.3 227.6,221.2 227.7,221.2 227.7,221.2 227.8,221.1 227.9,221.1 228.0,221.0 228.1,221.0 228.2,220.9 228.3,220.9 228.4,220.8 228.5,220.8 228.6,220.8 228.7,220.7 228.8,220.7 228.8,220.6 228.9,220.6 229.0,220.5 229.1,220.5 229.2,220.5 229.3,220.4 229.4,220.4 229.4,220.3 229.5,220.3 229.6,220.2 229.7,220.2 229.8,220.2"></polyline>
+              <circle class="track-dot flagged" cx="229.8" cy="220.2" r="4"></circle>
+            </g>
+            <g class="track-group" tabindex="0" role="img" aria-label="0343FE, GHOST_SPAWN, high">
+              <title>0343FE, GHOST_SPAWN, high</title>
+              <polyline class="track flagged" points="380.6,266.6 380.7,266.7 380.7,266.8 380.7,266.9 380.7,267.0 380.7,267.1 380.7,267.1 380.8,267.3 380.8,267.4 380.8,267.5 380.8,267.5 380.9,267.6 380.9,267.7 380.9,267.8 380.9,267.9 381.0,268.1 381.0,268.1 381.0,268.2 381.0,268.3 381.0,268.4 381.1,268.5 381.1,268.6 381.1,268.6 381.1,268.8 381.1,268.8 381.1,268.9 381.2,269.0 381.2,269.1 381.2,269.2 381.2,269.2 381.3,269.4 381.3,269.4 381.3,269.5 381.3,269.6 381.3,269.7 381.3,269.8 381.4,269.9 381.4,269.9 381.4,270.1 381.4,270.1 381.4,270.2 381.5,270.3 381.5,270.4 381.5,270.5 381.5,270.5 381.5,270.7 381.6,270.7 381.6,270.8 381.6,270.9 381.6,271.0 381.6,271.1 381.7,271.2 381.7,271.3 381.7,271.4 381.7,271.5 381.7,271.6 381.8,271.6 381.8,271.8 381.8,271.8 381.8,271.9"></polyline>
+              <circle class="track-dot flagged" cx="381.8" cy="271.9" r="4"></circle>
+            </g>
+            <g class="track-group" tabindex="0" role="img" aria-label="000000, INVALID_ICAO, high">
+              <title>000000, INVALID_ICAO, high</title>
+              <polyline class="track flagged" points="211.7,28.0 211.7,28.0 211.8,28.1 211.8,28.1 211.9,28.2 212.0,28.3 212.0,28.3 212.1,28.4 212.2,28.5 212.2,28.5 212.3,28.6 212.4,28.6 212.4,28.7 212.5,28.8 212.6,28.8 212.7,28.9 212.8,29.0 212.8,29.0 212.9,29.1 213.0,29.2 213.0,29.2 213.1,29.2 213.1,29.3 213.2,29.4 213.3,29.4 213.3,29.5 213.4,29.6 213.5,29.6 213.5,29.7 213.6,29.7 213.7,29.8 213.7,29.8 213.8,29.9 213.9,30.0 213.9,30.0 214.0,30.1 214.1,30.2 214.1,30.2 214.2,30.3 214.3,30.3 214.3,30.4 214.4,30.4 214.5,30.5 214.5,30.6 214.6,30.6 214.7,30.7 214.7,30.8 214.8,30.8 214.9,30.9 214.9,30.9 215.0,31.0 215.1,31.1 215.1,31.1 215.2,31.2 215.3,31.3 215.3,31.3 215.4,31.4 215.5,31.4 215.5,31.5 215.6,31.5"></polyline>
+              <circle class="track-dot flagged" cx="215.6" cy="31.5" r="4"></circle>
+            </g>
+            <g class="track-group" tabindex="0" role="img" aria-label="034001, FLOOD, high">
+              <title>034001, FLOOD, high</title>
+              <polyline class="track flagged" points="387.5,489.4 387.4,489.4 387.2,489.5 387.1,489.5 386.9,489.6 386.7,489.6 386.6,489.7 386.4,489.7 386.3,489.8 386.1,489.8 386.0,489.9 385.8,489.9 385.7,489.9 385.5,490.0 385.4,490.0 385.2,490.1 385.1,490.1 384.9,490.2 384.8,490.2 384.6,490.2 384.5,490.3 384.3,490.3 384.2,490.4 384.0,490.4 383.9,490.5 383.7,490.5 383.6,490.6 383.5,490.6 383.3,490.6 383.2,490.7 383.0,490.7 382.9,490.8 382.7,490.8 382.6,490.9 382.4,490.9 382.3,491.0 382.1,491.0 382.0,491.0 381.8,491.1 381.7,491.1 381.5,491.2 381.4,491.2 381.2,491.3 381.1,491.3 380.9,491.3 380.8,491.4 380.6,491.4 380.5,491.5 380.3,491.5 380.2,491.6 380.1,491.6 379.9,491.7 379.8,491.7 379.6,491.7 379.5,491.8 379.3,491.8 379.2,491.9 379.0,491.9 378.9,492.0 378.7,492.0"></polyline>
+              <circle class="track-dot flagged" cx="378.7" cy="492.0" r="4"></circle>
+            </g>
+            <g class="track-group" tabindex="0" role="img" aria-label="034286, ALTITUDE_JUMP, high">
+              <title>034286, ALTITUDE_JUMP, high</title>
+              <polyline class="track flagged" points="420.3,402.4 420.2,402.5 420.0,402.5 419.9,402.6 419.8,402.6 419.6,402.7 419.5,402.7 419.3,402.8 419.2,402.9 419.0,402.9 418.9,403.0 418.7,403.0 418.6,403.1 418.4,403.1 418.3,403.2 418.1,403.2 418.0,403.3 417.8,403.3 417.7,403.4 417.6,403.4 417.4,403.5 417.3,403.5 417.1,403.6 417.0,403.6 416.8,403.7 416.7,403.7 416.5,403.8 416.4,403.8 416.2,403.9 416.1,403.9 415.9,404.0 415.8,404.0 415.7,404.1 415.5,404.2 415.4,404.2 415.2,404.3 415.1,404.3 414.9,404.4 414.8,404.4 414.6,404.5 414.5,404.5 414.3,404.6 414.2,404.6 414.0,404.7 413.9,404.7 413.8,404.8 413.6,404.8 413.5,404.9 413.3,404.9 413.2,405.0 413.0,405.0 412.9,405.1 412.7,405.1 412.6,405.2 412.4,405.2 412.3,405.3 412.1,405.3 412.0,405.4 411.8,405.5 411.7,405.5"></polyline>
+              <circle class="track-dot flagged" cx="411.7" cy="405.5" r="4"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034017</title>
+              <polyline class="track" points="298.0,355.0 298.1,355.0 298.2,355.0 298.4,355.1 298.5,355.1 298.6,355.1 298.7,355.1 298.8,355.1 299.0,355.1 299.1,355.1 299.2,355.1 299.3,355.2 299.5,355.2 299.6,355.2 299.7,355.2 299.8,355.2 300.0,355.2 300.1,355.2 300.2,355.2 300.3,355.3 300.5,355.3 300.6,355.3 300.7,355.3 300.8,355.3 301.0,355.3 301.1,355.3 301.2,355.3 301.3,355.4 301.4,355.4 301.6,355.4 301.7,355.4 301.8,355.4 302.0,355.4 302.1,355.4 302.3,355.4 302.4,355.5 302.5,355.5 302.6,355.5 302.7,355.5 302.9,355.5 303.0,355.5 303.1,355.5 303.2,355.5 303.4,355.6 303.5,355.6 303.6,355.6 303.7,355.6 303.9,355.6 304.0,355.6 304.1,355.6 304.2,355.6 304.4,355.7 304.5,355.7 304.6,355.7 304.7,355.7 304.8,355.7 305.0,355.7 305.1,355.7 305.3,355.8 305.4,355.8"></polyline>
+              <circle class="track-dot" cx="305.4" cy="355.8" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034036</title>
+              <polyline class="track" points="445.3,202.2 445.2,202.2 445.1,202.2 445.0,202.2 444.8,202.2 444.7,202.2 444.6,202.3 444.5,202.3 444.3,202.3 444.2,202.3 444.1,202.3 444.0,202.3 443.8,202.3 443.7,202.3 443.6,202.3 443.5,202.3 443.3,202.4 443.2,202.4 443.1,202.4 443.0,202.4 442.9,202.4 442.7,202.4 442.5,202.4 442.4,202.4 442.3,202.5 442.2,202.5 442.0,202.5 441.9,202.5 441.8,202.5 441.7,202.5 441.5,202.5 441.4,202.5 441.3,202.5 441.2,202.5 441.0,202.6 440.9,202.6 440.8,202.6 440.7,202.6 440.5,202.6 440.4,202.6 440.2,202.6 440.1,202.6 440.0,202.6 439.9,202.7 439.7,202.7 439.6,202.7 439.5,202.7 439.4,202.7 439.2,202.7 439.1,202.7 439.0,202.7 438.9,202.7 438.7,202.8 438.6,202.8 438.5,202.8 438.4,202.8 438.2,202.8 438.1,202.8 438.0,202.8 437.9,202.8"></polyline>
+              <circle class="track-dot" cx="437.9" cy="202.8" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034060</title>
+              <polyline class="track" points="373.5,204.6 373.4,204.7 373.3,204.8 373.2,204.9 373.0,205.0 372.9,205.1 372.8,205.2 372.7,205.2 372.6,205.3 372.5,205.4 372.4,205.5 372.3,205.6 372.1,205.7 372.0,205.8 371.9,205.9 371.8,206.0 371.7,206.1 371.6,206.2 371.5,206.2 371.4,206.3 371.2,206.4 371.1,206.5 371.0,206.6 370.9,206.7 370.8,206.8 370.7,206.9 370.6,207.0 370.5,207.1 370.4,207.2 370.2,207.2 370.1,207.3 370.0,207.4 369.9,207.5 369.8,207.6 369.7,207.7 369.6,207.8 369.5,207.9 369.3,208.0 369.2,208.1 369.1,208.2 369.0,208.2 368.9,208.3 368.8,208.4 368.7,208.5 368.6,208.6 368.4,208.7 368.3,208.8 368.2,208.9 368.1,209.0 368.0,209.1 367.9,209.2 367.8,209.2 367.7,209.3 367.6,209.4 367.4,209.5 367.3,209.6 367.2,209.7 367.1,209.8 367.0,209.9 366.9,210.0"></polyline>
+              <circle class="track-dot" cx="366.9" cy="210.0" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034082</title>
+              <polyline class="track" points="588.0,283.8 588.0,283.7 588.1,283.5 588.1,283.4 588.1,283.3 588.1,283.2 588.1,283.0 588.1,282.9 588.1,282.8 588.1,282.7 588.1,282.5 588.1,282.4 588.1,282.3 588.1,282.2 588.1,282.0 588.1,281.9 588.1,281.8 588.1,281.7 588.1,281.5 588.1,281.4 588.1,281.3 588.1,281.2 588.1,281.1 588.1,280.9 588.2,280.8 588.2,280.7 588.2,280.6 588.2,280.4 588.2,280.3 588.2,280.2 588.2,280.1 588.2,279.9 588.2,279.8 588.2,279.7 588.2,279.6 588.2,279.4 588.2,279.3 588.2,279.2 588.2,279.1 588.2,278.9 588.2,278.8 588.2,278.7 588.2,278.6 588.2,278.5 588.2,278.3 588.3,278.2 588.3,278.1 588.3,278.0 588.3,277.8 588.3,277.7 588.3,277.6 588.3,277.5 588.3,277.3 588.3,277.2 588.3,277.1 588.3,277.0 588.3,276.8 588.3,276.7 588.3,276.6 588.3,276.5"></polyline>
+              <circle class="track-dot" cx="588.3" cy="276.5" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0340A3</title>
+              <polyline class="track" points="540.3,368.0 540.3,368.1 540.2,368.2 540.1,368.2 540.0,368.3 540.0,368.4 539.9,368.4 539.8,368.5 539.7,368.6 539.6,368.6 539.6,368.7 539.5,368.8 539.4,368.9 539.3,368.9 539.3,369.0 539.2,369.1 539.1,369.1 539.0,369.2 538.9,369.3 538.9,369.3 538.8,369.4 538.7,369.5 538.6,369.6 538.6,369.6 538.5,369.7 538.4,369.8 538.3,369.8 538.3,369.9 538.2,370.0 538.1,370.0 538.0,370.1 537.9,370.2 537.9,370.3 537.7,370.4 537.7,370.4 537.6,370.5 537.5,370.6 537.4,370.6 537.4,370.7 537.3,370.8 537.2,370.9 537.1,370.9 537.0,371.0 537.0,371.1 536.9,371.1 536.8,371.2 536.7,371.3 536.7,371.3 536.6,371.4 536.5,371.5 536.4,371.6 536.3,371.6 536.3,371.7 536.2,371.8 536.1,371.8 536.0,371.9 536.0,372.0 535.8,372.1 535.8,372.1 535.7,372.2"></polyline>
+              <circle class="track-dot" cx="535.7" cy="372.2" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0340B2</title>
+              <polyline class="track" points="354.8,484.4 354.7,484.4 354.6,484.4 354.5,484.3 354.4,484.3 354.3,484.3 354.2,484.2 354.1,484.2 354.0,484.2 354.0,484.1 353.9,484.1 353.8,484.1 353.7,484.0 353.6,484.0 353.5,483.9 353.4,483.9 353.3,483.9 353.2,483.8 353.1,483.8 353.0,483.8 352.9,483.7 352.8,483.7 352.7,483.7 352.6,483.6 352.5,483.6 352.4,483.6 352.3,483.5 352.2,483.5 352.1,483.5 352.0,483.4 351.9,483.4 351.8,483.4 351.7,483.3 351.6,483.3 351.6,483.3 351.5,483.2 351.4,483.2 351.3,483.2 351.1,483.1 351.0,483.1 350.9,483.0 350.8,483.0 350.7,483.0 350.6,482.9 350.5,482.9 350.4,482.9 350.3,482.8 350.2,482.8 350.1,482.8 350.0,482.7 350.0,482.7 349.9,482.7 349.8,482.6 349.7,482.6 349.6,482.6 349.5,482.5 349.4,482.5 349.3,482.5 349.2,482.4 349.1,482.4"></polyline>
+              <circle class="track-dot" cx="349.1" cy="482.4" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0340BD</title>
+              <polyline class="track" points="342.5,123.4 342.3,123.5 342.2,123.5 342.1,123.6 342.0,123.6 341.9,123.7 341.7,123.7 341.6,123.8 341.5,123.8 341.4,123.9 341.3,123.9 341.1,124.0 341.0,124.1 340.9,124.1 340.7,124.2 340.6,124.2 340.5,124.3 340.4,124.3 340.3,124.4 340.1,124.4 340.0,124.5 339.9,124.5 339.8,124.6 339.7,124.7 339.5,124.7 339.4,124.8 339.3,124.8 339.2,124.9 339.1,124.9 339.0,125.0 338.8,125.0 338.7,125.1 338.6,125.1 338.5,125.2 338.4,125.2 338.2,125.3 338.1,125.3 338.0,125.4 337.9,125.4 337.8,125.5 337.6,125.6 337.5,125.6 337.4,125.7 337.3,125.7 337.2,125.8 337.1,125.8 336.9,125.9 336.8,125.9 336.7,126.0 336.6,126.0 336.5,126.1 336.3,126.1 336.2,126.2 336.1,126.2 336.0,126.3 335.9,126.3 335.7,126.4 335.6,126.4 335.5,126.5 335.4,126.6"></polyline>
+              <circle class="track-dot" cx="335.4" cy="126.6" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>03414D</title>
+              <polyline class="track" points="471.3,271.6 471.2,271.5 471.1,271.3 471.0,271.2 471.0,271.1 470.9,271.0 470.8,270.9 470.7,270.8 470.6,270.7 470.5,270.6 470.5,270.5 470.4,270.4 470.3,270.2 470.2,270.1 470.1,270.0 470.1,269.9 470.0,269.8 469.9,269.7 469.8,269.6 469.7,269.5 469.6,269.4 469.6,269.3 469.5,269.1 469.4,269.0 469.3,268.9 469.2,268.8 469.2,268.7 469.1,268.6 468.9,268.4 468.9,268.3 468.8,268.2 468.7,268.1 468.6,268.0 468.5,267.9 468.5,267.8 468.4,267.7 468.3,267.6 468.2,267.4 468.1,267.3 468.0,267.2 468.0,267.1 467.9,267.0 467.8,266.9 467.7,266.8 467.6,266.7 467.6,266.6 467.5,266.5 467.4,266.3 467.3,266.2 467.2,266.1 467.1,266.0 467.1,265.9 466.9,265.7 466.9,265.6 466.8,265.5 466.7,265.4 466.6,265.3 466.5,265.2 466.4,265.1 466.4,265.0"></polyline>
+              <circle class="track-dot" cx="466.4" cy="265.0" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>03415E</title>
+              <polyline class="track" points="234.4,197.8 234.5,197.7 234.6,197.6 234.6,197.5 234.7,197.5 234.8,197.4 234.9,197.3 235.0,197.3 235.1,197.2 235.2,197.1 235.3,197.1 235.4,197.0 235.4,196.9 235.5,196.9 235.6,196.8 235.7,196.7 235.8,196.6 235.9,196.6 236.0,196.5 236.1,196.4 236.2,196.4 236.2,196.3 236.3,196.2 236.4,196.2 236.5,196.1 236.6,196.0 236.7,196.0 236.8,195.9 236.9,195.8 236.9,195.7 237.0,195.7 237.1,195.6 237.2,195.5 237.3,195.5 237.4,195.4 237.5,195.3 237.6,195.3 237.7,195.2 237.8,195.1 237.9,195.0 238.0,195.0 238.1,194.9 238.2,194.8 238.2,194.7 238.3,194.7 238.4,194.6 238.5,194.5 238.6,194.5 238.7,194.4 238.8,194.3 238.9,194.3 239.0,194.2 239.0,194.1 239.1,194.1 239.2,194.0 239.3,193.9 239.4,193.8 239.5,193.8 239.6,193.7 239.7,193.6"></polyline>
+              <circle class="track-dot" cx="239.7" cy="193.6" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>03416D</title>
+              <polyline class="track" points="214.6,207.3 214.6,207.4 214.6,207.5 214.6,207.6 214.6,207.7 214.6,207.8 214.6,207.9 214.6,208.0 214.6,208.1 214.6,208.2 214.6,208.4 214.6,208.5 214.6,208.6 214.6,208.7 214.6,208.8 214.6,208.9 214.6,209.0 214.6,209.1 214.6,209.2 214.6,209.3 214.6,209.4 214.6,209.5 214.6,209.6 214.6,209.7 214.5,209.8 214.5,209.9 214.5,210.1 214.5,210.2 214.5,210.3 214.5,210.4 214.5,210.5 214.5,210.6 214.5,210.7 214.5,210.8 214.5,210.9 214.5,211.0 214.5,211.1 214.5,211.2 214.5,211.3 214.5,211.4 214.5,211.5 214.5,211.6 214.5,211.8 214.5,211.9 214.5,212.0 214.5,212.1 214.5,212.2 214.5,212.3 214.5,212.4 214.5,212.5 214.5,212.6 214.5,212.7 214.5,212.8 214.5,212.9 214.5,213.0 214.5,213.1 214.4,213.2 214.4,213.3 214.4,213.4 214.4,213.6"></polyline>
+              <circle class="track-dot" cx="214.4" cy="213.6" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034197</title>
+              <polyline class="track" points="327.1,422.2 327.0,422.2 326.8,422.1 326.7,422.1 326.5,422.1 326.4,422.0 326.2,422.0 326.1,421.9 325.9,421.9 325.8,421.9 325.6,421.8 325.4,421.8 325.3,421.8 325.1,421.7 325.0,421.7 324.8,421.6 324.7,421.6 324.5,421.6 324.4,421.5 324.2,421.5 324.1,421.4 323.9,421.4 323.8,421.4 323.6,421.3 323.5,421.3 323.3,421.3 323.2,421.2 323.0,421.2 322.9,421.1 322.7,421.1 322.6,421.1 322.4,421.0 322.3,421.0 322.1,420.9 322.0,420.9 321.8,420.9 321.7,420.8 321.5,420.8 321.4,420.8 321.2,420.7 321.1,420.7 320.9,420.6 320.8,420.6 320.6,420.6 320.5,420.5 320.3,420.5 320.2,420.4 320.0,420.4 319.8,420.4 319.7,420.3 319.5,420.3 319.4,420.3 319.2,420.2 319.1,420.2 318.9,420.1 318.8,420.1 318.6,420.1 318.5,420.0 318.3,420.0 318.2,419.9"></polyline>
+              <circle class="track-dot" cx="318.2" cy="419.9" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0341B3</title>
+              <polyline class="track" points="508.7,387.8 508.8,387.7 508.8,387.6 508.9,387.5 509.0,387.4 509.1,387.3 509.1,387.2 509.2,387.1 509.3,387.0 509.4,386.9 509.4,386.7 509.5,386.6 509.6,386.5 509.7,386.4 509.7,386.3 509.8,386.2 509.9,386.1 510.0,386.0 510.0,385.9 510.1,385.8 510.2,385.6 510.3,385.5 510.4,385.4 510.5,385.2 510.6,385.1 510.6,385.0 510.7,384.9 510.8,384.8 510.9,384.7 510.9,384.5 511.0,384.4 511.1,384.3 511.2,384.2 511.2,384.1 511.3,384.0 511.4,383.9 511.5,383.8 511.5,383.7 511.6,383.6 511.7,383.5 511.7,383.3 511.8,383.2 511.9,383.1 512.0,383.0 512.0,382.9 512.1,382.8 512.2,382.7 512.3,382.6 512.3,382.5 512.4,382.4 512.5,382.2 512.6,382.1 512.7,382.0 512.8,381.9 512.8,381.8 512.9,381.7 513.0,381.5 513.1,381.4 513.1,381.3 513.2,381.2"></polyline>
+              <circle class="track-dot" cx="513.2" cy="381.2" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0341C1</title>
+              <polyline class="track" points="549.1,295.2 549.1,295.1 549.0,295.0 548.9,295.0 548.9,294.9 548.8,294.8 548.8,294.8 548.7,294.7 548.7,294.6 548.6,294.6 548.6,294.5 548.5,294.4 548.5,294.4 548.4,294.3 548.3,294.2 548.3,294.2 548.2,294.1 548.2,294.0 548.1,293.9 548.1,293.9 548.0,293.8 548.0,293.7 547.9,293.6 547.8,293.6 547.8,293.5 547.7,293.4 547.7,293.4 547.6,293.3 547.5,293.2 547.5,293.2 547.4,293.1 547.4,293.0 547.3,293.0 547.3,292.9 547.2,292.8 547.2,292.8 547.1,292.7 547.0,292.6 547.0,292.6 546.9,292.5 546.9,292.4 546.8,292.3 546.8,292.3 546.7,292.2 546.7,292.1 546.6,292.1 546.5,292.0 546.5,291.9 546.4,291.8 546.4,291.8 546.3,291.7 546.2,291.6 546.2,291.6 546.1,291.5 546.1,291.4 546.0,291.4 546.0,291.3 545.9,291.2 545.9,291.2 545.8,291.1"></polyline>
+              <circle class="track-dot" cx="545.8" cy="291.1" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0341EA</title>
+              <polyline class="track" points="521.6,253.7 521.5,253.6 521.4,253.6 521.4,253.6 521.3,253.6 521.2,253.6 521.1,253.6 521.0,253.6 520.9,253.6 520.8,253.6 520.7,253.6 520.6,253.6 520.6,253.6 520.5,253.6 520.4,253.6 520.3,253.6 520.2,253.6 520.1,253.6 520.0,253.6 519.9,253.6 519.8,253.6 519.8,253.6 519.7,253.6 519.6,253.5 519.5,253.5 519.4,253.5 519.3,253.5 519.2,253.5 519.1,253.5 519.0,253.5 518.9,253.5 518.9,253.5 518.8,253.5 518.7,253.5 518.6,253.5 518.5,253.5 518.4,253.5 518.3,253.5 518.2,253.5 518.1,253.5 518.1,253.5 518.0,253.5 517.9,253.5 517.8,253.5 517.7,253.5 517.6,253.4 517.5,253.4 517.4,253.4 517.3,253.4 517.3,253.4 517.2,253.4 517.1,253.4 517.0,253.4 516.9,253.4 516.8,253.4 516.7,253.4 516.6,253.4 516.5,253.4 516.4,253.4 516.4,253.4"></polyline>
+              <circle class="track-dot" cx="516.4" cy="253.4" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>03421E</title>
+              <polyline class="track" points="497.8,258.4 497.7,258.4 497.6,258.4 497.5,258.4 497.4,258.4 497.3,258.4 497.2,258.4 497.1,258.4 497.0,258.4 496.9,258.4 496.8,258.4 496.7,258.4 496.6,258.3 496.5,258.3 496.4,258.3 496.3,258.3 496.2,258.3 496.1,258.3 496.0,258.3 495.9,258.3 495.8,258.3 495.7,258.3 495.6,258.3 495.4,258.3 495.3,258.3 495.2,258.2 495.1,258.2 495.0,258.2 494.9,258.2 494.8,258.2 494.7,258.2 494.6,258.2 494.5,258.2 494.4,258.2 494.3,258.2 494.2,258.2 494.1,258.2 494.0,258.2 493.9,258.1 493.8,258.1 493.7,258.1 493.6,258.1 493.5,258.1 493.4,258.1 493.3,258.1 493.2,258.1 493.1,258.1 493.0,258.1 492.9,258.1 492.8,258.1 492.7,258.0 492.6,258.0 492.5,258.0 492.4,258.0 492.2,258.0 492.1,258.0 492.0,258.0 491.9,258.0 491.8,258.0 491.7,258.0"></polyline>
+              <circle class="track-dot" cx="491.7" cy="258.0" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0342B8</title>
+              <polyline class="track" points="525.6,397.2 525.5,397.2 525.4,397.3 525.3,397.3 525.2,397.3 525.2,397.3 525.1,397.3 525.0,397.4 524.9,397.4 524.8,397.4 524.8,397.4 524.7,397.4 524.6,397.5 524.5,397.5 524.4,397.5 524.4,397.5 524.3,397.6 524.2,397.6 524.1,397.6 524.0,397.6 524.0,397.6 523.9,397.7 523.8,397.7 523.7,397.7 523.6,397.7 523.6,397.7 523.5,397.8 523.4,397.8 523.3,397.8 523.2,397.8 523.2,397.9 523.1,397.9 523.0,397.9 522.9,397.9 522.8,397.9 522.7,398.0 522.7,398.0 522.6,398.0 522.5,398.0 522.4,398.0 522.3,398.1 522.3,398.1 522.2,398.1 522.1,398.1 522.0,398.2 521.9,398.2 521.9,398.2 521.8,398.2 521.7,398.2 521.6,398.3 521.5,398.3 521.5,398.3 521.4,398.3 521.3,398.4 521.2,398.4 521.1,398.4 521.1,398.4 521.0,398.4 520.9,398.5 520.8,398.5"></polyline>
+              <circle class="track-dot" cx="520.8" cy="398.5" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0342E4</title>
+              <polyline class="track" points="539.3,372.8 539.2,372.9 539.2,373.1 539.1,373.2 539.0,373.3 539.0,373.4 538.9,373.5 538.8,373.6 538.7,373.8 538.7,373.9 538.6,374.0 538.5,374.1 538.5,374.2 538.4,374.3 538.3,374.4 538.3,374.6 538.2,374.7 538.1,374.8 538.1,374.9 538.0,375.0 537.9,375.1 537.9,375.3 537.8,375.4 537.7,375.5 537.7,375.6 537.6,375.7 537.5,375.8 537.5,375.9 537.4,376.1 537.3,376.2 537.2,376.3 537.2,376.4 537.1,376.5 537.0,376.6 536.9,376.8 536.9,376.9 536.8,377.0 536.7,377.2 536.7,377.3 536.6,377.4 536.5,377.6 536.4,377.7 536.4,377.8 536.3,377.9 536.2,378.0 536.2,378.1 536.1,378.2 536.0,378.4 536.0,378.5 535.9,378.6 535.8,378.7 535.7,378.8 535.7,378.9 535.6,379.1 535.5,379.2 535.5,379.3 535.4,379.4 535.3,379.5 535.3,379.6 535.2,379.7"></polyline>
+              <circle class="track-dot" cx="535.2" cy="379.7" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034331</title>
+              <polyline class="track" points="495.0,102.7 494.9,102.6 494.8,102.6 494.7,102.5 494.6,102.4 494.5,102.4 494.4,102.3 494.3,102.2 494.2,102.1 494.1,102.1 494.0,102.0 493.9,101.9 493.8,101.9 493.7,101.8 493.6,101.7 493.5,101.7 493.4,101.6 493.3,101.5 493.2,101.4 493.1,101.4 492.9,101.3 492.8,101.2 492.7,101.2 492.6,101.1 492.5,101.0 492.4,101.0 492.3,100.9 492.2,100.8 492.1,100.8 492.0,100.7 491.9,100.6 491.8,100.5 491.7,100.5 491.6,100.4 491.5,100.3 491.4,100.3 491.3,100.2 491.2,100.1 491.1,100.1 491.0,100.0 490.9,99.9 490.8,99.9 490.7,99.8 490.6,99.7 490.5,99.7 490.4,99.6 490.3,99.5 490.2,99.5 490.1,99.4 490.0,99.3 489.9,99.3 489.8,99.2 489.7,99.1 489.6,99.1 489.5,99.0 489.4,98.9 489.3,98.8 489.2,98.8 489.1,98.7 489.0,98.6"></polyline>
+              <circle class="track-dot" cx="489.0" cy="98.6" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034361</title>
+              <polyline class="track" points="435.2,396.7 435.0,396.7 434.9,396.7 434.8,396.8 434.6,396.8 434.4,396.9 434.3,396.9 434.1,397.0 434.0,397.0 433.9,397.0 433.7,397.1 433.6,397.1 433.5,397.1 433.3,397.2 433.2,397.2 433.0,397.3 432.9,397.3 432.8,397.3 432.6,397.4 432.5,397.4 432.4,397.5 432.2,397.5 432.1,397.5 432.0,397.6 431.8,397.6 431.6,397.7 431.5,397.7 431.3,397.8 431.1,397.8 431.0,397.8 430.9,397.9 430.7,397.9 430.6,397.9 430.4,398.0 430.3,398.0 430.1,398.1 430.0,398.1 429.8,398.2 429.7,398.2 429.6,398.2 429.4,398.3 429.3,398.3 429.2,398.3 429.0,398.4 428.9,398.4 428.7,398.5 428.6,398.5 428.5,398.5 428.3,398.6 428.2,398.6 428.1,398.6 427.9,398.7 427.8,398.7 427.7,398.8 427.5,398.8 427.4,398.8 427.2,398.9 427.1,398.9 427.0,398.9 426.8,399.0"></polyline>
+              <circle class="track-dot" cx="426.8" cy="399.0" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>034397</title>
+              <polyline class="track" points="493.9,162.1 493.8,162.0 493.7,161.9 493.6,161.8 493.5,161.7 493.4,161.6 493.3,161.5 493.2,161.4 493.1,161.3 493.0,161.2 492.9,161.1 492.8,161.0 492.6,160.9 492.5,160.8 492.4,160.7 492.3,160.6 492.2,160.5 492.1,160.4 492.0,160.4 491.9,160.3 491.8,160.2 491.7,160.1 491.6,160.0 491.5,159.9 491.4,159.8 491.3,159.7 491.2,159.6 491.1,159.5 491.0,159.4 490.9,159.3 490.8,159.2 490.7,159.1 490.6,159.0 490.5,158.9 490.4,158.8 490.3,158.7 490.2,158.6 490.1,158.5 490.0,158.4 489.9,158.3 489.8,158.2 489.7,158.1 489.6,158.0 489.5,157.9 489.4,157.8 489.3,157.7 489.1,157.6 489.0,157.5 488.9,157.4 488.8,157.3 488.7,157.2 488.6,157.1 488.5,157.0 488.4,156.9 488.3,156.9 488.2,156.8 488.1,156.7 488.0,156.6 487.9,156.5 487.8,156.4"></polyline>
+              <circle class="track-dot" cx="487.8" cy="156.4" r="3"></circle>
+            </g>
+            <g aria-hidden="true">
+              <title>0343AC</title>
+              <polyline class="track" points="435.3,85.0 435.2,85.0 435.1,85.1 435.0,85.1 434.9,85.1 434.8,85.1 434.7,85.1 434.6,85.1 434.5,85.1 434.4,85.1 434.3,85.1 434.2,85.2 434.2,85.2 434.1,85.2 434.0,85.2 433.9,85.2 433.8,85.2 433.7,85.2 433.6,85.2 433.5,85.2 433.4,85.3 433.3,85.3 433.2,85.3 433.1,85.3 433.0,85.3 433.0,85.3 432.8,85.3 432.7,85.3 432.6,85.3 432.6,85.4 432.5,85.4 432.4,85.4 432.3,85.4 432.2,85.4 432.1,85.4 432.0,85.4 431.9,85.4 431.8,85.4 431.8,85.5 431.7,85.5 431.6,85.5 431.5,85.5 431.4,85.5 431.3,85.5 431.2,85.5 431.1,85.5 431.0,85.5 431.0,85.6 430.9,85.6 430.8,85.6 430.7,85.6 430.6,85.6 430.5,85.6 430.4,85.6 430.3,85.6 430.2,85.6 430.1,85.7 430.1,85.7 430.0,85.7 429.9,85.7"></polyline>
+              <circle class="track-dot" cx="429.9" cy="85.7" r="3"></circle>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          <p><strong>Map description:</strong> 27 aircraft, 6 flagged; flagged tracks are dashed, red and focusable with their ICAO, first rule and severity. Positions are schematic great-circle tracks over the recording.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="method" aria-labelledby="method-heading">
+      <h2 id="method-heading">Method and limits</h2>
+      <p>SpoofWatch validates each 112-bit frame with CRC-24, decodes DF17/DF18 identification, airborne position (CPR global and local decoding) and velocity messages, then applies nine heuristics: TELEPORT, VELOCITY_MISMATCH, ALTITUDE_JUMP, ICAO_DUPLICATE, OUT_OF_RANGE, GHOST_SPAWN, FLOOD, INVALID_ICAO and CRC_STORM. The score adds weighted rule hits per aircraft and is capped at 100.</p>
+      <ul>
+        <li>These are heuristics; a finding is a prompt for an analyst, not proof of spoofing.</li>
+        <li>Time-based rules need timestamps. Untimed AVR input uses a synthetic 20 Hz clock and disables them.</li>
+        <li>CPR decoding needs an even/odd pair within 10 s or a recent track fix; the 1,500 NM ambiguity guard rejects implausible jumps.</li>
+        <li>A slow spoof that drifts within physical limits, or a ghost that appears far from the receiver, can evade the corresponding rule.</li>
+        <li>The map is schematic; use the findings table for exact values.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <p>Generated by ADS-B SpoofWatch v0.1.0 — input-only analysis, no RF transmission. Times are HH:MM:SS from the start of the recording.</p>
+  </footer>
+  <script>(function () {
+  var table = document.getElementById("findings-table");
+  if (!table || !table.tBodies.length) { return; }
+  var buttons = Array.prototype.slice.call(table.querySelectorAll("th button"));
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var col = parseInt(btn.getAttribute("data-col"), 10);
+      var ascending = btn.getAttribute("data-dir") !== "ascending";
+      var tbody = table.tBodies[0];
+      var rows = Array.prototype.slice.call(tbody.rows);
+      rows.sort(function (a, b) {
+        var av = a.cells[col].getAttribute("data-value") || a.cells[col].textContent;
+        var bv = b.cells[col].getAttribute("data-value") || b.cells[col].textContent;
+        var an = parseFloat(av);
+        var bn = parseFloat(bv);
+        if (!isNaN(an) && !isNaN(bn)) { return ascending ? an - bn : bn - an; }
+        return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
+      });
+      rows.forEach(function (row) { tbody.appendChild(row); });
+      buttons.forEach(function (other) {
+        other.removeAttribute("data-dir");
+        other.parentNode.setAttribute("aria-sort", "none");
+      });
+      btn.setAttribute("data-dir", ascending ? "ascending" : "descending");
+      btn.parentNode.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    });
+  });
+})();</script>
+</body>
+</html>
