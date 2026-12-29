@@ -188,11 +188,7 @@ def _aircraft_rows(result: AnalysisResult) -> list[dict[str, Any]]:
 
 
 def _severity_for(result: AnalysisResult, icao: str) -> str:
-    severities = [
-        alert.severity
-        for alert in result.alerts
-        if alert.icao == icao
-    ]
+    severities = [alert.severity for alert in result.alerts if alert.icao == icao]
     if not severities:
         return ""
     return max(severities, key=lambda s: SEVERITY_ORDER.get(s, 0))

@@ -228,9 +228,7 @@ def emit_clean_aircraft(
     t = 0.0
     while t < duration_s:
         lat, lon = ac.position_at(t)
-        frames.append(
-            _emit_position(ac, jitter(t), seq, lat=lat, lon=lon, odd=bool(index % 2))
-        )
+        frames.append(_emit_position(ac, jitter(t), seq, lat=lat, lon=lon, odd=bool(index % 2)))
         seq += 1
         index += 1
         t = index * 0.5
