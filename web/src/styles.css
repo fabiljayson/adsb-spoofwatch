@@ -1,15 +1,37 @@
+/* Design tokens from DESIGN.md — Sky / Liquid Glass */
 :root {
-  --bg: #0b1220;
-  --bg-panel: #111a2e;
-  --bg-panel-2: #0e1729;
-  --border: #1f2c47;
-  --text: #e2e8f0;
-  --text-dim: #8b98b4;
-  --accent: #38bdf8;
-  --amber: #f59e0b;
-  --red: #ef4444;
-  --cyan: #22d3ee;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --primary: #0ea5e9;
+  --primary-strong: #075985;
+  --primary-soft: #bae6fd;
+  --surface: #e0f2fe;
+  --surface-muted: #bae6fd;
+  --text: #082f49;
+  --border: #075985;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+
+  --bg: var(--surface);
+  --bg-panel: rgba(224, 242, 254, 0.78);
+  --bg-panel-2: rgba(186, 230, 253, 0.55);
+  --border-soft: rgba(7, 89, 133, 0.22);
+  --text-dim: #075985;
+  --accent: var(--primary);
+  --amber: var(--warning);
+  --red: var(--danger);
+  --cyan: var(--primary);
+
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 8px 28px rgba(8, 47, 73, 0.14);
+  --radius: 12px;
+
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background-color: var(--primary-soft);
+  color: var(--text);
+  text-shadow: 0 0 12px var(--primary);
 }
 
 * {
@@ -39,13 +61,18 @@ body,
   justify-content: space-between;
   padding: 8px 14px;
   background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  z-index: 10;
 }
 
 .topbar h1 {
   font-size: 17px;
   margin: 0;
   font-weight: 650;
+  color: var(--text);
 }
 
 .subtitle {
@@ -80,9 +107,19 @@ body,
   inset: 0;
 }
 
+.map-container.tiles-off {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(rgba(7, 89, 133, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(7, 89, 133, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
 .panel {
   background: var(--bg-panel);
-  border-left: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-left: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -100,7 +137,7 @@ body,
   color: var(--text-dim);
   margin: 0;
   padding: 10px 12px 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -108,7 +145,7 @@ body,
 
 .count {
   background: var(--bg-panel-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: 10px;
   padding: 0 8px;
   font-size: 11px;
@@ -142,7 +179,7 @@ body,
   text-align: left;
   background: none;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   color: var(--text);
   padding: 8px 12px;
   cursor: pointer;
@@ -206,7 +243,7 @@ body,
 
 .aircraft-detail {
   padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   background: var(--bg-panel-2);
 }
 
@@ -254,16 +291,19 @@ body,
   font-family: ui-monospace, monospace;
 }
 
-/* ── attack panel ────────────────────────────────────────────── */
+/* ── attack panel (floating glass) ───────────────────────────── */
 
 .attack-panel {
   position: absolute;
   left: 12px;
   bottom: 12px;
   width: 300px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
   z-index: 5;
 }
 
@@ -281,17 +321,19 @@ body,
 
 .attack-btn {
   background: var(--bg-panel-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   color: var(--text);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 10px;
   font-size: 12px;
   cursor: pointer;
+  transition: border-color 150ms, box-shadow 150ms;
 }
 
 .attack-btn:hover:not(:disabled),
 .attack-btn:focus-visible {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
   outline: none;
 }
 
@@ -304,7 +346,7 @@ body,
   margin: 0;
   padding: 0 12px 10px;
   font-size: 12px;
-  color: var(--cyan);
+  color: var(--primary-strong);
 }
 
 /* ── bottom bar ──────────────────────────────────────────────── */
@@ -315,10 +357,14 @@ body,
   align-items: center;
   padding: 7px 14px;
   background: var(--bg-panel);
-  border-top: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
   font-size: 12px;
   color: var(--text-dim);
   flex-wrap: wrap;
+  z-index: 10;
 }
 
 .bb-item strong {
@@ -343,40 +389,81 @@ body,
   letter-spacing: 0.05em;
   border-radius: 4px;
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
 }
 
 .synthetic-tag {
-  color: var(--cyan);
-  border-color: #155e75;
+  color: var(--primary-strong);
+  background: var(--primary-soft);
 }
 
 .warn-tag {
-  color: var(--amber);
-  border-color: #78350f;
+  color: var(--warning);
+  background: rgba(217, 119, 6, 0.1);
 }
 
-/* ── map attribution & controls contrast ─────────────────────── */
+/* ── aircraft map icons ──────────────────────────────────────── */
 
-.maplibregl-ctrl-attrib {
-  background: rgba(11, 18, 32, 0.8) !important;
+.sw-icon {
+  background: transparent;
+  border: none;
+}
+
+.sw-icon-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  transition: transform 180ms ease-out;
+}
+
+.sw-icon.sw-selected .sw-icon-inner {
+  filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.9));
+}
+
+.sw-receiver-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--primary-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+/* ── Leaflet chrome ──────────────────────────────────────────── */
+
+.leaflet-container {
+  background: var(--surface);
+  font-family: inherit;
+}
+
+.leaflet-control-attribution {
+  background: rgba(224, 242, 254, 0.8) !important;
   color: var(--text-dim) !important;
   font-size: 10px;
+  backdrop-filter: blur(8px);
 }
 
-.maplibregl-ctrl-attrib a {
-  color: var(--accent) !important;
+.leaflet-control-attribution a {
+  color: var(--primary-strong) !important;
 }
 
-.maplibregl-ctrl-group {
-  background: var(--bg-panel) !important;
-  border: 1px solid var(--border) !important;
+.leaflet-bar a {
+  background-color: rgba(224, 242, 254, 0.9) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border-soft) !important;
 }
 
-.maplibregl-ctrl-group button {
-  background-color: transparent !important;
+.leaflet-bar a:hover {
+  background-color: var(--surface-muted) !important;
 }
 
-.maplibregl-ctrl-group button span {
-  filter: invert(0.8);
+.leaflet-control-zoom {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: var(--glass-shadow);
 }
