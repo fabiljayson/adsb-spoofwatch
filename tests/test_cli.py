@@ -211,7 +211,7 @@ def test_analyze_invalid_receiver_is_usage_error(tmp_path: Path) -> None:
 def test_ui_help() -> None:
     result = runner.invoke(app, ["ui", "--help"])
     assert result.exit_code == 0
-    assert "--source" in result.stdout
+    assert "--source" in result.stdout, result.stdout
     assert "--port" in result.stdout
 
 
