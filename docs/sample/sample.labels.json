@@ -1,0 +1,47 @@
+{
+  "seed": 42,
+  "receiver": [
+    3.7226,
+    11.5533
+  ],
+  "minutes": 5.0,
+  "aircraft": 25,
+  "attacks": [
+    {
+      "type": "TELEPORT",
+      "icao": "0340E4",
+      "t_start": 45.0,
+      "t_end": 75.0
+    },
+    {
+      "type": "ICAO_DUPLICATE",
+      "icao": "03408D",
+      "t_start": 81.0,
+      "t_end": 111.0
+    },
+    {
+      "type": "GHOST_SPAWN",
+      "icao": "0343FE",
+      "t_start": 117.0,
+      "t_end": 147.0
+    },
+    {
+      "type": "ALTITUDE_JUMP",
+      "icao": "034286",
+      "t_start": 153.0,
+      "t_end": 183.0
+    },
+    {
+      "type": "FLOOD",
+      "icao": "034001",
+      "t_start": 189.0,
+      "t_end": 219.0
+    },
+    {
+      "type": "INVALID_ICAO",
+      "icao": "000000",
+      "t_start": 225.0,
+      "t_end": 255.0
+    }
+  ]
+}

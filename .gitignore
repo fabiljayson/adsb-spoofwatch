@@ -35,3 +35,6 @@ report*.html
 
 # Generated analysis output
 alerts.jsonl
+
+# a11y check tooling
+scripts/a11y/node_modules/
