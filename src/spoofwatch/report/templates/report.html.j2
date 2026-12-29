@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -10,14 +10,18 @@
       --primary: #0ea5e9;
       --primary-strong: #075985;
       --primary-soft: #bae6fd;
+      --accent-text: #075985;
       --surface: #e0f2fe;
       --surface-muted: #bae6fd;
       --card: #f8fcff;
       --text: #082f49;
       --border: #075985;
       --danger: #dc2626;
-      --warning: #d97706;
+      --warning: #b45309;
       --success: #16a34a;
+      --track: #075985;
+      --flag: #b91c1c;
+      --ok: #15803d;
       --radius-sm: 4px;
       --radius-md: 8px;
       --radius-lg: 12px;
@@ -40,7 +44,11 @@
         --card: #0e4468;
         --text: #e0f2fe;
         --primary-soft: #0b3a5a;
+        --accent-text: #7dd3fc;
         --border: #7dd3fc;
+        --track: #7dd3fc;
+        --flag: #fca5a5;
+        --ok: #16a34a;
       }
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -83,13 +91,13 @@
       text-transform: uppercase;
       color: var(--primary-strong);
     }
-    @media (prefers-color-scheme: dark) { .eyebrow { color: var(--primary-soft); } }
+    @media (prefers-color-scheme: dark) { .eyebrow { color: var(--accent-text); } }
     h1 { margin: 0 0 var(--space-sm); font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 700; line-height: 1.2; }
     h2 { margin: 0 0 var(--space-md); font-size: 1.3rem; font-weight: 700; }
     h3 { margin: var(--space-lg) 0 var(--space-sm); font-size: 1.05rem; font-weight: 700; }
     p { margin: 0 0 var(--space-md); }
     a { color: var(--primary-strong); }
-    @media (prefers-color-scheme: dark) { a { color: var(--primary-soft); } }
+    @media (prefers-color-scheme: dark) { a { color: var(--accent-text); } }
     :focus-visible { outline: 3px solid var(--border); outline-offset: 2px; border-radius: var(--radius-sm); }
     nav.toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 0; margin: var(--space-lg) 0 0; }
     nav.toc a {
@@ -117,7 +125,7 @@
     dl.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-lg); margin: 0; }
     dl.summary div { padding: var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
     dl.summary dt { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary-strong); }
-    @media (prefers-color-scheme: dark) { dl.summary dt { color: var(--primary-soft); } }
+    @media (prefers-color-scheme: dark) { dl.summary dt { color: var(--accent-text); } }
     dl.summary dd { margin: var(--space-xs) 0 0; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
     .hash { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 400; }
     .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
@@ -152,20 +160,20 @@
       border: 1px solid var(--border);
     }
     .sev-high { background: var(--danger); color: #ffffff; }
-    .sev-medium { background: var(--warning); color: #082f49; }
+    .sev-medium { background: var(--warning); color: #ffffff; }
     .sev-low { background: var(--primary-strong); color: #ffffff; }
     figure { margin: 0; }
     .map-scroll { overflow-x: auto; }
     svg.map { display: block; width: 100%; min-width: 300px; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
-    .track { fill: none; stroke: var(--primary-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .track.flagged { stroke: var(--danger); stroke-width: 2.5; stroke-dasharray: 8 6; animation: dash-flow 1.6s linear infinite; }
-    .track-dot { fill: var(--primary-strong); }
-    .track-dot.flagged { fill: var(--danger); }
-    .receiver-dot { fill: var(--success); stroke: var(--text); stroke-width: 1.5; }
+    .track { fill: none; stroke: var(--track); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .track.flagged { stroke: var(--flag); stroke-width: 2.5; stroke-dasharray: 8 6; animation: dash-flow 1.6s linear infinite; }
+    .track-dot { fill: var(--track); }
+    .track-dot.flagged { fill: var(--flag); }
+    .receiver-dot { fill: var(--ok); stroke: var(--text); stroke-width: 1.5; }
     .receiver-label { fill: var(--text); font-size: 12px; font-weight: 700; }
     .track:focus-visible { outline: none; stroke-width: 4; }
     .track:focus-visible + .track-dot, .track:focus { stroke-width: 4; }
-    .track-label { fill: var(--danger); font-size: 11px; font-weight: 700; }
+    .track-label { fill: var(--flag); font-size: 11px; font-weight: 700; }
     @keyframes dash-flow { to { stroke-dashoffset: -28; } }
     @media (prefers-reduced-motion: reduce) {
       .track.flagged { animation: none; }
@@ -223,7 +231,7 @@
       <h2 id="findings-heading">Findings</h2>
       {% if alerts %}
       <p>The table lists every alert in time order. Use the column buttons to re-sort; the current sort is announced to assistive technology.</p>
-      <div class="table-wrap" role="region" aria-label="Findings table, scrolls horizontally" tabindex="0">
+      <section class="table-wrap" aria-label="Findings table, scrolls horizontally" tabindex="0">
         <table id="findings-table">
           <caption>{{ alerts|length }} finding{{ '' if alerts|length == 1 else 's' }}, time from start of recording</caption>
           <thead>
@@ -249,7 +257,7 @@
             {% endfor %}
           </tbody>
         </table>
-      </div>
+      </section>
       {% else %}
       <p class="empty">No findings. No rule fired for this recording.</p>
       {% endif %}
@@ -258,7 +266,7 @@
     <section id="aircraft" aria-labelledby="aircraft-heading">
       <h2 id="aircraft-heading">Aircraft</h2>
       {% if aircraft %}
-      <div class="table-wrap" role="region" aria-label="Aircraft table, scrolls horizontally" tabindex="0">
+      <section class="table-wrap" aria-label="Aircraft table, scrolls horizontally" tabindex="0">
         <table>
           <caption>{{ aircraft|length }} aircraft, highest score first</caption>
           <thead>
@@ -288,7 +296,7 @@
             {% endfor %}
           </tbody>
         </table>
-      </div>
+      </section>
       {% else %}
       <p class="empty">No aircraft tracks were built from this input.</p>
       {% endif %}
@@ -297,7 +305,7 @@
     <section id="map" aria-labelledby="map-heading">
       <h2 id="map-heading">Map</h2>
       <figure>
-        <div class="map-scroll" role="region" aria-label="Map, scrolls horizontally" tabindex="0">
+        <section class="map-scroll" aria-label="Map, scrolls horizontally" tabindex="0">
           <svg class="map" viewBox="0 0 {{ map.width }} {{ map.height }}" role="img" aria-labelledby="map-desc" xmlns="http://www.w3.org/2000/svg">
             <title id="map-title">Track map</title>
             <desc id="map-desc">{{ summary.aircraft }} aircraft tracked, {{ summary.flagged_aircraft }} flagged; flagged tracks are drawn dashed and are keyboard-focusable. The findings table above lists the same facts.</desc>
@@ -330,7 +338,7 @@
             {% endif %}
             {% endfor %}
           </svg>
-        </div>
+        </section>
         <figcaption>
           <p><strong>Map description:</strong> {{ summary.aircraft }} aircraft, {{ summary.flagged_aircraft }} flagged; flagged tracks are dashed, red and focusable with their ICAO, first rule and severity. Positions are schematic great-circle tracks over the recording.</p>
         </figcaption>
