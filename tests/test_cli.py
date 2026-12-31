@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -205,4 +206,19 @@ def test_analyze_invalid_receiver_is_usage_error(tmp_path: Path) -> None:
     avr = tmp_path / "tiny.avr"
     avr.write_text("*8D4840D6202CC371C32CE0576098;\n")
     result = runner.invoke(app, ["analyze", str(avr), "--receiver", "999,0"])
+    assert result.exit_code == 2
+
+
+def test_ui_help() -> None:
+    result = runner.invoke(app, ["ui", "--help"])
+    assert result.exit_code == 0
+    # typer's rich help may inject ANSI styling inside option names on
+    # colour-capable CI runners; compare against the stripped text.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+    assert "--source" in plain
+    assert "--port" in plain
+
+
+def test_ui_rejects_bad_source() -> None:
+    result = runner.invoke(app, ["ui", "--source", "bogus"])
     assert result.exit_code == 2

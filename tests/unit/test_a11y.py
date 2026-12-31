@@ -164,7 +164,7 @@ def test_no_color_env_strips_ansi() -> None:
         ["analyze", str(FIXTURE_AVR), "--plain"],
         env={"NO_COLOR": "1"},
     )
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.stderr or result.stdout
     assert "\x1b[" not in result.stdout
     assert "\x1b[" not in result.stderr
 
@@ -172,13 +172,13 @@ def test_no_color_env_strips_ansi() -> None:
 def test_non_tty_has_no_ansi() -> None:
     # CliRunner captures piped output: colour must be off automatically.
     result = runner.invoke(app, ["analyze", str(FIXTURE_AVR)])
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.stderr or result.stdout
     assert "\x1b[" not in result.stdout
 
 
 def test_plain_output_has_no_box_drawing() -> None:
     result = runner.invoke(app, ["analyze", str(FIXTURE_AVR), "--plain", "--no-color"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.stderr or result.stdout
     for ch in "│─┌┐└┘├┤┬┴┼▲●○":
         assert ch not in result.stdout
 
@@ -188,6 +188,6 @@ def test_plain_output_has_no_box_drawing() -> None:
 
 def test_plain_snapshot() -> None:
     result = runner.invoke(app, ["analyze", str(FIXTURE_AVR), "--plain", "--no-color"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.stderr or result.stdout
     expected = FIXTURE_PLAIN.read_text()
     assert result.stdout == expected

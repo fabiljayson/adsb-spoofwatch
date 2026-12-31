@@ -1,0 +1,469 @@
+/* Design tokens from DESIGN.md — Sky / Liquid Glass */
+:root {
+  --primary: #0ea5e9;
+  --primary-strong: #075985;
+  --primary-soft: #bae6fd;
+  --surface: #e0f2fe;
+  --surface-muted: #bae6fd;
+  --text: #082f49;
+  --border: #075985;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+
+  --bg: var(--surface);
+  --bg-panel: rgba(224, 242, 254, 0.78);
+  --bg-panel-2: rgba(186, 230, 253, 0.55);
+  --border-soft: rgba(7, 89, 133, 0.22);
+  --text-dim: #075985;
+  --accent: var(--primary);
+  --amber: var(--warning);
+  --red: var(--danger);
+  --cyan: var(--primary);
+
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 8px 28px rgba(8, 47, 73, 0.14);
+  --radius: 12px;
+
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background-color: var(--primary-soft);
+  color: var(--text);
+  text-shadow: 0 0 12px var(--primary);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ── top bar ─────────────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  z-index: 10;
+}
+
+.topbar h1 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+.topbar-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── layout ──────────────────────────────────────────────────── */
+
+.main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.map-wrap {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+.map-container {
+  position: absolute;
+  inset: 0;
+}
+
+.map-container.tiles-off {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(rgba(7, 89, 133, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(7, 89, 133, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.panel {
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-left: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.alerts-panel {
+  width: 380px;
+  max-width: 45vw;
+}
+
+.panel-title {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin: 0;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+/* ── alerts ──────────────────────────────────────────────────── */
+
+.alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.alert-list .empty,
+.attack-panel .empty {
+  color: var(--text-dim);
+  font-size: 13px;
+  padding: 12px;
+}
+
+.alert-item {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  grid-template-areas:
+    "dot main score"
+    "dot reason reason";
+  gap: 2px 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.alert-item:hover,
+.alert-item:focus-visible,
+.alert-item.selected {
+  background: var(--bg-panel-2);
+  outline: none;
+}
+
+.alert-item.selected {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.sev-dot {
+  grid-area: dot;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+}
+
+.sev-high { background: var(--red); }
+.sev-med { background: var(--amber); }
+.sev-low { background: var(--text-dim); }
+
+.alert-main {
+  grid-area: main;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.alert-icao {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+}
+
+.alert-score {
+  grid-area: score;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.alert-reason {
+  grid-area: reason;
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── aircraft detail ─────────────────────────────────────────── */
+
+.aircraft-detail {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-panel-2);
+}
+
+.aircraft-detail h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.icao {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  font-weight: 400;
+}
+
+.status-line {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.detail-grid dt {
+  color: var(--text-dim);
+}
+
+.detail-grid dd {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+}
+
+/* ── attack panel (floating glass) ───────────────────────────── */
+
+.attack-panel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 300px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+  z-index: 5;
+}
+
+.attack-panel .panel-title {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.attack-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 12px 12px;
+}
+
+.attack-btn {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.attack-btn:hover:not(:disabled),
+.attack-btn:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+  outline: none;
+}
+
+.attack-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.attack-message {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 12px;
+  color: var(--primary-strong);
+}
+
+/* ── bottom bar ──────────────────────────────────────────────── */
+
+.bottom-bar {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 7px 14px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  font-size: 12px;
+  color: var(--text-dim);
+  flex-wrap: wrap;
+  z-index: 10;
+}
+
+.bb-item strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bb-item.metrics {
+  margin-left: auto;
+}
+
+.dim {
+  color: var(--text-dim);
+}
+
+/* ── tags ────────────────────────────────────────────────────── */
+
+.synthetic-tag,
+.warn-tag {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-soft);
+}
+
+.synthetic-tag {
+  color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+.warn-tag {
+  color: var(--warning);
+  background: rgba(217, 119, 6, 0.1);
+}
+
+/* ── aircraft map icons ──────────────────────────────────────── */
+
+.sw-icon {
+  background: transparent;
+  border: none;
+}
+
+.sw-icon-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  transition: transform 180ms ease-out;
+}
+
+.sw-icon.sw-selected .sw-icon-inner {
+  filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.9));
+}
+
+.sw-receiver-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--primary-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+/* ── Leaflet chrome ──────────────────────────────────────────── */
+
+.leaflet-container {
+  background: var(--surface);
+  font-family: inherit;
+}
+
+.leaflet-control-attribution {
+  background: rgba(224, 242, 254, 0.8) !important;
+  color: var(--text-dim) !important;
+  font-size: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.leaflet-control-attribution a {
+  color: var(--primary-strong) !important;
+}
+
+.leaflet-bar a {
+  background-color: rgba(224, 242, 254, 0.9) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border-soft) !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--surface-muted) !important;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: var(--glass-shadow);
+}

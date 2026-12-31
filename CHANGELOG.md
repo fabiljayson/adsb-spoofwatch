@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   newline-delimited hex, auto-detected; `--input-format` to force one and
   `--duration`/Ctrl-C to bound the capture. Timestamps use the local clock
   at receipt time so time-based rules see real elapsed time.
+- Local web dashboard (`spoofwatch ui`): FastAPI + uvicorn backend under the
+  optional `ui` extra streaming aircraft state, alerts and stats over
+  `/ws/stream`, with REST endpoints for rules, sim control, attack injection
+  and live recall/precision metrics. Sources: synthetic sim (seed/aircraft/
+  receiver/speed configurable, attacks injected live), file replay, and live
+  dump1090/readsb TCP feeds. React + MapLibre GL frontend built into
+  `src/spoofwatch/ui/static` — heading-rotated status icons, trails, alert
+  feed with aircraft detail, attack panel and bottom metrics bar; OSM tiles
+  with a dark offline fallback.
 
 ## [0.1.0] - 2025-12-29
 
